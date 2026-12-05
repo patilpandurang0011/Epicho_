@@ -56,9 +56,17 @@ class MealPlanResponse(BaseModel):
     items: List[MealPlanItemResponse] = []
 
 
-class ShoppingLink(BaseModel):
-    partner: str
-    url: str
+class GroceryItemCreate(BaseModel):
+    ingredient_name: str
+    category: str = "General"
+    quantity: float = 1.0
+    unit: str = "unit"
+
+
+class GroceryItemUpdate(BaseModel):
+    quantity: Optional[float] = None
+    unit: Optional[str] = None
+    purchased: Optional[bool] = None
 
 
 class GroceryItemResponse(BaseModel):
@@ -70,7 +78,6 @@ class GroceryItemResponse(BaseModel):
     purchased: bool
     in_pantry: bool = False
     estimated_cost_inr: float = 0.0
-    shopping_links: List[ShoppingLink] = []
 
 
 class GroceryListResponse(BaseModel):

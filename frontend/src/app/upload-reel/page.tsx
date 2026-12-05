@@ -7,13 +7,14 @@ import {
   Film, UploadCloud, Link as LinkIcon, Sparkles, CheckCircle2, 
   ArrowLeft, AlertCircle, Play, Tag
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, apiUpload } from "@/lib/api";
 
 export default function UploadReelPage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [videoUrl, setVideoUrl] = useState("https://assets.mixkit.co/videos/preview/mixkit-hands-of-a-chef-slicing-onions-42407-large.mp4");
+  const [caption, setCaption] = useState("");
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoUrl, setVideoUrl] = useState("");
   const [recipeId, setRecipeId] = useState("");
   const [durationSeconds, setDurationSeconds] = useState(45);
   const [tags, setTags] = useState("quickbites, streetfood, crispy");
@@ -28,15 +29,26 @@ export default function UploadReelPage() {
     setError("");
 
     try {
-      const payload = {
-        title,
-        description,
-        video_url: videoUrl,
-        duration_seconds: durationSeconds,
-        recipe_id: recipeId ? recipeId : undefined,
-      };
-
-      await api.createReel(payload);
+      if (videoFile) {
+        const fd = new FormData();
+        fd.append("title", title);
+        fd.append("caption", caption);
+        fd.append("hashtags", tags);
+        fd.append("duration_seconds", String(durationSeconds));
+        if (recipeId) fd.append("recipe_id", recipeId);
+        fd.append("video", videoFile);
+        await apiUpload("/reels/upload", fd);
+      } else {
+        const payload = {
+          title,
+          caption,
+          video_url: videoUrl,
+          duration_seconds: durationSeconds,
+          hashtags: tags.split(",").map((t) => t.trim().replace(/^#/, "")).filter(Boolean),
+          recipe_id: recipeId ? recipeId : undefined,
+        };
+        await api.createReel(payload);
+      }
       setSuccess(true);
       setTimeout(() => {
         router.push("/reels");
@@ -97,7 +109,7 @@ export default function UploadReelPage() {
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-4 pointer-events-none">
               <span className="text-white text-xs font-bold line-clamp-1">{title || "Your Reel Title"}</span>
-              <span className="text-white/70 text-[10px] line-clamp-1">{description || "Caption preview will appear here..."}</span>
+              <span className="text-white/70 text-[10px] line-clamp-1">{caption || "Caption preview will appear here..."}</span>
             </div>
           </div>
           <span className="text-[11px] text-muted-foreground block text-center">
@@ -123,8 +135,8 @@ export default function UploadReelPage() {
             <div>
               <label className="block text-xs font-semibold text-stone-700 mb-1">Caption & Description</label>
               <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
                 rows={3}
                 placeholder="Share your tips, flavor notes, or a question to spark comments..."
                 className="w-full px-4 py-2.5 rounded-xl border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -132,14 +144,21 @@ export default function UploadReelPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-stone-700 mb-1">Video Stream URL *</label>
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Upload Video File (MP4/WebM/MOV)</label>
+              <input
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime"
+                onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                className="w-full text-xs mb-2"
+              />
+              <label className="block text-xs font-semibold text-stone-700 mb-1">Or Video Stream URL</label>
               <input
                 type="url"
                 value={videoUrl}
                 onChange={(e) => setVideoUrl(e.target.value)}
                 placeholder="https://..."
                 className="w-full px-4 py-2 rounded-xl border border-border text-sm"
-                required
+                required={!videoFile}
               />
               <span className="text-[11px] text-muted-foreground mt-1 block">
                 CDN or cloud object storage URL (MP4 / HLS).

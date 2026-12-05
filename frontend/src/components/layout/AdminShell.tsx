@@ -14,7 +14,9 @@ import {
   Gem,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   Server,
+  Settings,
   ShieldCheck,
   Trophy,
   Users,
@@ -32,6 +34,8 @@ const ADMIN_NAV = [
   { href: "/admin/technical", label: "Technical & AI", icon: Server },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/roles", label: "Roles & RBAC", icon: KeyRound },
+  { href: "/admin/tickets", label: "Support Tickets", icon: LifeBuoy },
+  { href: "/admin/settings", label: "System Settings", icon: Settings },
   { href: "/admin/audit-logs", label: "Audit Logs", icon: FileText },
 ];
 
@@ -79,7 +83,7 @@ export function AdminShell({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <aside className="lg:col-span-3 space-y-2">
-          <div className="p-4 rounded-2xl bg-[#14281D] text-white space-y-1">
+          <div className="p-4 rounded-2xl bg-[#173D2D] text-white space-y-1">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
               <Activity className="w-3.5 h-3.5" />
               EpiCho Governance
@@ -98,8 +102,8 @@ export function AdminShell({
                   className={cn(
                     "flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors",
                     active
-                      ? "bg-[#059669] text-white"
-                      : "text-[#475569] dark:text-[#A7B8AE] hover:bg-[#F5F0E6] dark:hover:bg-[#1A2D24]"
+                      ? "bg-[#173D2D] text-white"
+                      : "text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)]"
                   )}
                 >
                   <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />

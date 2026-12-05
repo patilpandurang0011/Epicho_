@@ -1,130 +1,192 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { 
-  BarChart3, Film, Users, TrendingUp, Sparkles, PlusCircle, 
-  Eye, Heart, MessageSquare, Award, ArrowUpRight, DollarSign
+import {
+  BarChart3,
+  Bookmark,
+  Calendar,
+  Eye,
+  Film,
+  Heart,
+  MessageSquare,
+  PlusCircle,
+  Share2,
+  Sparkles,
+  Trash2,
+  Users,
+  Handshake,
 } from "lucide-react";
+
+type TabId = "overview" | "content" | "calendar" | "ai-assist" | "collaborations";
 
 export default function CreatorDashboardPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"overview" | "reels" | "recipes" | "monetization">("overview");
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [overview, setOverview] = useState<any>(null);
+  const [content, setContent] = useState<any>(null);
+  const [calendar, setCalendar] = useState<any[]>([]);
+  const [collabs, setCollabs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const analytics = {
-    totalViews: "482.4K",
-    engagementRate: "8.7%",
-    followers: "14.2K",
-    earnings: "₹18,450",
-    viewsChange: "+24.5%",
-    followersChange: "+1,240 this month"
+  // Calendar form
+  const [calTitle, setCalTitle] = useState("");
+  const [calType, setCalType] = useState("recipe");
+  const [calDate, setCalDate] = useState("");
+
+  // AI Assistant form
+  const [assistType, setAssistType] = useState("caption");
+  const [assistTopic, setAssistTopic] = useState("");
+  const [assistResult, setAssistResult] = useState<string[]>([]);
+
+  // Collaboration form
+  const [collabTarget, setCollabTarget] = useState("chef");
+  const [collabTitle, setCollabTitle] = useState("");
+  const [collabMessage, setCollabMessage] = useState("");
+
+  const loadAll = async () => {
+    try {
+      const [ov, ct, cl, cb] = await Promise.all([
+        apiRequest("/creator/overview").catch(() => null),
+        apiRequest("/creator/content").catch(() => null),
+        apiRequest("/creator/calendar").catch(() => []),
+        apiRequest("/creator/collaborations").catch(() => []),
+      ]);
+      setOverview(ov);
+      setContent(ct);
+      setCalendar(Array.isArray(cl) ? cl : []);
+      setCollabs(Array.isArray(cb) ? cb : []);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const topReels = [
-    { id: "1", title: "Authentic Dum Biryani Dumming Secret", views: "142.8K", likes: "12.4K", comments: 480, revenue: "₹4,200" },
-    { id: "2", title: "Crispy Samosa Dough Without Fail", views: "98.2K", likes: "8.9K", comments: 312, revenue: "₹2,800" },
-    { id: "3", title: "3-Ingredient 5-Minute Chocolate Mug Cake", views: "76.4K", likes: "6.5K", comments: 195, revenue: "₹2,100" },
-  ];
+  useEffect(() => {
+    loadAll();
+  }, []);
 
-  const recentRecipes = [
-    { id: "1", title: "Royal Awadhi Shahi Paneer", saves: "3.2K", rating: 4.9, reviewsCount: 88, status: "Published" },
-    { id: "2", title: "Cold Fermented Sourdough Naan", saves: "1.8K", rating: 4.8, reviewsCount: 45, status: "Published" },
-    { id: "3", title: "Smoked Butter Garlic Prawns", saves: "940", rating: 5.0, reviewsCount: 22, status: "Draft" },
-  ];
+  const handleAddCalendar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!calTitle || !calDate) return;
+    await apiRequest("/creator/calendar", {
+      method: "POST",
+      body: JSON.stringify({
+        title: calTitle,
+        content_type: calType,
+        scheduled_for: new Date(calDate).toISOString(),
+        status: "scheduled",
+      }),
+    });
+    setCalTitle("");
+    setCalDate("");
+    loadAll();
+  };
+
+  const handleDeleteCalendar = async (id: string) => {
+    await apiRequest(`/creator/calendar/${id}`, { method: "DELETE" });
+    setCalendar((prev) => prev.filter((item) => item.calendar_id !== id));
+  };
+
+  const handleAIAssist = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!assistTopic.trim()) return;
+    const res = await apiRequest("/creator/ai-assist", {
+      method: "POST",
+      body: JSON.stringify({ assist_type: assistType, topic: assistTopic }),
+    });
+    setAssistResult(res.suggestions || []);
+  };
+
+  const handleCreateCollab = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await apiRequest("/creator/collaborations", {
+      method: "POST",
+      body: JSON.stringify({
+        target_type: collabTarget,
+        title: collabTitle,
+        message: collabMessage,
+      }),
+    });
+    setCollabTitle("");
+    setCollabMessage("");
+    loadAll();
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-border mb-8 gap-4">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-[var(--color-border)] gap-4">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight font-serif">Creator Pro Studio</h1>
-            <span className="bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
-              <Award className="w-3.5 h-3.5" /> Verified Creator
-            </span>
-          </div>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Welcome back, <span className="font-semibold text-stone-800">{user?.full_name || "Chef Creator"}</span>. Manage your reels, audience metrics, and monetization.
+          <h1 className="text-3xl font-bold tracking-tight">Creator Dashboard</h1>
+          <p className="text-[var(--color-muted-foreground)] mt-1 text-sm">
+            Available to every EpiCho Community member — {user?.full_name || "Chef"}. Track reach, manage content, and plan collaborations.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/upload-post"
+            className="inline-flex items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-card)] px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+          >
+            <PlusCircle className="w-3.5 h-3.5 text-[var(--color-accent)]" /> Photo Post
+          </Link>
           <Link
             href="/create-recipe"
-            className="inline-flex items-center gap-2 border border-border bg-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-stone-50 transition shadow-sm"
+            className="inline-flex items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-card)] px-3.5 py-2 rounded-[10px] text-xs font-semibold"
           >
-            <PlusCircle className="w-4 h-4 text-primary" /> New Recipe
+            <PlusCircle className="w-3.5 h-3.5 text-[var(--color-secondary)]" /> New Recipe
           </Link>
           <Link
             href="/upload-reel"
-            className="inline-flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary/95 transition shadow-sm"
+            className="inline-flex items-center gap-1.5 bg-[var(--color-primary)] text-white px-3.5 py-2 rounded-[10px] text-xs font-semibold"
           >
-            <Film className="w-4 h-4" /> Upload Reel
+            <Film className="w-3.5 h-3.5" /> Upload Reel
           </Link>
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Total Video Views</span>
-            <Eye className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">{analytics.totalViews}</div>
-          <div className="flex items-center gap-1 text-xs text-emerald-600 font-semibold mt-1">
-            <TrendingUp className="w-3.5 h-3.5" /> {analytics.viewsChange} vs last month
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Community Followers</span>
-            <Users className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">{analytics.followers}</div>
-          <div className="text-xs text-muted-foreground mt-1">
-            {analytics.followersChange}
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Avg. Engagement Rate</span>
-            <Heart className="w-4 h-4 text-rose-500" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">{analytics.engagementRate}</div>
-          <div className="text-xs text-emerald-600 font-semibold mt-1">Top 5% on EpiCho</div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Creator Earnings (MTD)</span>
-            <DollarSign className="w-4 h-4 text-amber-500" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">{analytics.earnings}</div>
-          <div className="text-xs text-muted-foreground mt-1">Direct tips & brand sponsorships</div>
-        </div>
+      {/* Live Stats Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
+        {[
+          { label: "Followers", value: overview?.followers ?? 0, icon: Users },
+          { label: "Content Views", value: overview?.total_views ?? 0, icon: Eye },
+          { label: "Likes", value: overview?.total_likes ?? 0, icon: Heart },
+          { label: "Comments", value: overview?.total_comments ?? 0, icon: MessageSquare },
+          { label: "Saves", value: overview?.total_saves ?? 0, icon: Bookmark },
+          { label: "Shares", value: overview?.total_shares ?? 0, icon: Share2 },
+        ].map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div key={stat.label} className="bg-[var(--color-card)] p-4 rounded-2xl border border-[var(--color-border)] shadow-sm">
+              <div className="flex items-center justify-between text-[var(--color-muted-foreground)] mb-1">
+                <span className="text-[11px] font-bold uppercase">{stat.label}</span>
+                <Icon className="w-4 h-4 text-[var(--color-primary)]" />
+              </div>
+              <div className="text-2xl font-bold">{loading ? "—" : stat.value}</div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border mb-6">
+      <div className="flex flex-wrap border-b border-[var(--color-border)] gap-1">
         {[
-          { id: "overview", label: "Overview", icon: BarChart3 },
-          { id: "reels", label: "Reels Performance", icon: Film },
-          { id: "recipes", label: "Published Recipes", icon: Sparkles },
-          { id: "monetization", label: "Monetization & Payouts", icon: DollarSign },
+          { id: "overview", label: "Overview & Portfolio", icon: BarChart3 },
+          { id: "content", label: "Content Manager", icon: Film },
+          { id: "calendar", label: "Content Calendar", icon: Calendar },
+          { id: "ai-assist", label: "AI Creator Assistant", icon: Sparkles },
+          { id: "collaborations", label: "Collaboration Hub", icon: Handshake },
         ].map((tab) => {
           const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
+          const active = activeTab === tab.id;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-5 py-3 border-b-2 text-sm font-semibold transition ${
-                isActive
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-stone-800"
+              onClick={() => setActiveTab(tab.id as TabId)}
+              className={`flex items-center gap-2 px-4 py-3 border-b-2 text-xs font-semibold transition ${
+                active
+                  ? "border-[var(--color-primary)] text-[var(--color-primary)]"
+                  : "border-transparent text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]"
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -134,120 +196,225 @@ export default function CreatorDashboardPage() {
         })}
       </div>
 
-      {/* Tab Content */}
       {activeTab === "overview" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white p-6 rounded-2xl border border-border shadow-sm">
-              <h3 className="text-lg font-bold text-stone-900 mb-4 font-serif">High Performing Reels</h3>
-              <div className="space-y-4">
-                {topReels.map((reel) => (
-                  <div key={reel.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-stone-50 border border-transparent hover:border-border transition">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-16 rounded-lg bg-stone-900 flex items-center justify-center text-white text-xs font-bold">
-                        9:16
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-stone-900 text-sm">{reel.title}</h4>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                          <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {reel.views}</span>
-                          <span className="flex items-center gap-1"><Heart className="w-3 h-3 text-rose-500" /> {reel.likes}</span>
-                          <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" /> {reel.comments}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold text-emerald-600 block">{reel.revenue}</span>
-                      <Link href={`/reels?id=${reel.id}`} className="text-xs text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5">
-                        View Reel <ArrowUpRight className="w-3 h-3" />
-                      </Link>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-border shadow-sm">
-              <h3 className="text-lg font-bold text-stone-900 mb-4 font-serif">Recipe Portfolio</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-4">
+            <h2 className="text-lg font-bold">Top Performing Reels</h2>
+            {!overview?.top_reels?.length ? (
+              <p className="text-xs text-[var(--color-muted-foreground)]">No reels uploaded yet.</p>
+            ) : (
               <div className="space-y-3">
-                {recentRecipes.map((recipe) => (
-                  <div key={recipe.id} className="flex items-center justify-between p-3 rounded-xl border border-border">
-                    <div>
-                      <h4 className="font-bold text-stone-900 text-sm">{recipe.title}</h4>
-                      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                        <span>{recipe.saves} saves</span>
-                        <span>⭐ {recipe.rating} ({recipe.reviewsCount} reviews)</span>
-                      </div>
-                    </div>
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold ${
-                      recipe.status === "Published" ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-700"
-                    }`}>
-                      {recipe.status}
+                {overview.top_reels.map((rl: any) => (
+                  <div key={rl.reel_id} className="flex items-center justify-between p-3 rounded-xl border border-[var(--color-border)] text-xs">
+                    <span className="font-bold">{rl.title}</span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      {rl.views} views • {rl.likes} likes
                     </span>
                   </div>
                 ))}
               </div>
-            </div>
+            )}
           </div>
 
-          <div className="space-y-6">
-            <div className="bg-stone-900 text-white p-6 rounded-2xl shadow-sm">
-              <h3 className="text-lg font-bold mb-2 font-serif flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" /> Creator Milestones
-              </h3>
-              <p className="text-stone-300 text-xs mb-4">
-                Unlock higher platform rev-share and priority badge on search results by completing your monthly creator goals.
-              </p>
-              <div className="space-y-3 text-xs">
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span>Upload 4 Reels / month</span>
-                    <span className="font-bold text-amber-400">3/4</span>
-                  </div>
-                  <div className="w-full bg-stone-800 rounded-full h-1.5">
-                    <div className="bg-amber-400 h-1.5 rounded-full" style={{ width: "75%" }}></div>
-                  </div>
-                </div>
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span>Publish 2 Original Recipes</span>
-                    <span className="font-bold text-emerald-400">2/2 ✓</span>
-                  </div>
-                  <div className="w-full bg-stone-800 rounded-full h-1.5">
-                    <div className="bg-emerald-400 h-1.5 rounded-full" style={{ width: "100%" }}></div>
-                  </div>
-                </div>
+          <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-4">
+            <h2 className="text-lg font-bold">Featured Recipe Portfolio</h2>
+            {!overview?.top_recipes?.length ? (
+              <p className="text-xs text-[var(--color-muted-foreground)]">No recipes published yet.</p>
+            ) : (
+              <div className="space-y-3">
+                {overview.top_recipes.map((r: any) => (
+                  <Link
+                    key={r.recipe_id}
+                    href={`/recipes/${r.slug}`}
+                    className="flex items-center justify-between p-3 rounded-xl border border-[var(--color-border)] text-xs hover:border-[var(--color-primary)]"
+                  >
+                    <span className="font-bold">{r.title}</span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      {r.views} views • {r.status}
+                    </span>
+                  </Link>
+                ))}
               </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-border shadow-sm">
-              <h3 className="text-base font-bold text-stone-900 mb-3 font-serif">Audience Demographics</h3>
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Top Cuisine Interest:</span>
-                  <span className="font-bold text-stone-800">Awadhi & North Indian</span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Dietary Preference:</span>
-                  <span className="font-bold text-stone-800">62% Vegetarian</span>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Primary Cities:</span>
-                  <span className="font-bold text-stone-800">Mumbai, Bengaluru, Delhi</span>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       )}
 
-      {activeTab !== "overview" && (
-        <div className="bg-white p-12 text-center rounded-2xl border border-border shadow-sm">
-          <BarChart3 className="w-10 h-10 text-primary mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-stone-900 capitalize mb-1">{activeTab} Details</h3>
-          <p className="text-muted-foreground text-sm max-w-md mx-auto">
-            Detailed interactive charts and drill-downs for {activeTab} are actively synced with our real-time telemetry stream.
+      {activeTab === "content" && content && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {(["recipes", "reels", "posts", "blogs"] as const).map((group) => (
+            <div key={group} className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+              <h2 className="text-base font-bold capitalize">
+                {group} ({content[group]?.length || 0})
+              </h2>
+              {content[group]?.length === 0 ? (
+                <p className="text-xs text-[var(--color-muted-foreground)]">No {group} yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {content[group].map((item: any) => (
+                    <div key={item.id} className="flex items-center justify-between p-2.5 rounded-xl border border-[var(--color-border)] text-xs">
+                      <span className="font-semibold truncate max-w-60">{item.title}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[var(--color-muted)] text-[11px] font-bold">
+                        {item.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeTab === "calendar" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form onSubmit={handleAddCalendar} className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3 h-fit">
+            <h2 className="text-base font-bold">Schedule Content</h2>
+            <input
+              required
+              value={calTitle}
+              onChange={(e) => setCalTitle(e.target.value)}
+              placeholder="Content title"
+              className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs"
+            />
+            <select
+              value={calType}
+              onChange={(e) => setCalType(e.target.value)}
+              className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] text-xs"
+            >
+              <option value="recipe">Recipe</option>
+              <option value="reel">Reel</option>
+              <option value="post">Photo Post</option>
+              <option value="blog">Blog Article</option>
+            </select>
+            <input
+              required
+              type="datetime-local"
+              value={calDate}
+              onChange={(e) => setCalDate(e.target.value)}
+              className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs"
+            />
+            <button type="submit" className="w-full py-2.5 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+              Add to Calendar
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+            <h2 className="text-base font-bold">Scheduled Pipeline ({calendar.length})</h2>
+            {calendar.length === 0 ? (
+              <p className="text-xs text-[var(--color-muted-foreground)]">No scheduled items yet.</p>
+            ) : (
+              calendar.map((c) => (
+                <div key={c.calendar_id} className="flex items-center justify-between p-3 rounded-xl border border-[var(--color-border)] text-xs">
+                  <div>
+                    <p className="font-bold">{c.title}</p>
+                    <p className="text-[var(--color-muted-foreground)]">
+                      {c.content_type.toUpperCase()} • {new Date(c.scheduled_for).toLocaleString()}
+                    </p>
+                  </div>
+                  <button onClick={() => handleDeleteCalendar(c.calendar_id)} className="text-[var(--color-muted-foreground)] hover:text-red-600">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "ai-assist" && (
+        <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-4">
+          <h2 className="text-lg font-bold">AI Creator Assistant</h2>
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            Generate caption drafts, hashtags, recipe descriptions, blog titles, or content ideas. Always review before publishing.
           </p>
+          <form onSubmit={handleAIAssist} className="flex flex-wrap gap-3">
+            <select
+              value={assistType}
+              onChange={(e) => setAssistType(e.target.value)}
+              className="px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] text-xs"
+            >
+              <option value="caption">Caption Suggestions</option>
+              <option value="hashtags">Hashtag Suggestions</option>
+              <option value="recipe_description">Recipe Description</option>
+              <option value="blog_title">Blog Titles</option>
+              <option value="content_ideas">Content Ideas</option>
+            </select>
+            <input
+              required
+              value={assistTopic}
+              onChange={(e) => setAssistTopic(e.target.value)}
+              placeholder="Dish or topic (e.g., Crispy Millet Dosa)"
+              className="flex-1 min-w-48 px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs"
+            />
+            <button type="submit" className="px-5 py-2 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+              Generate Drafts
+            </button>
+          </form>
+          {assistResult.length > 0 && (
+            <div className="space-y-2 pt-2">
+              {assistResult.map((s, idx) => (
+                <div key={idx} className="p-3 rounded-xl bg-[var(--color-muted)] text-xs">
+                  {s}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === "collaborations" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form onSubmit={handleCreateCollab} className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3 h-fit">
+            <h2 className="text-base font-bold">New Collaboration Request</h2>
+            <select
+              value={collabTarget}
+              onChange={(e) => setCollabTarget(e.target.value)}
+              className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] text-xs"
+            >
+              <option value="chef">Culinary Chef</option>
+              <option value="restaurant">Restaurant</option>
+              <option value="nutritionist">Nutritionist / Dietitian</option>
+              <option value="creator">Community Creator</option>
+            </select>
+            <input
+              required
+              value={collabTitle}
+              onChange={(e) => setCollabTitle(e.target.value)}
+              placeholder="Collaboration title"
+              className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs"
+            />
+            <textarea
+              required
+              value={collabMessage}
+              onChange={(e) => setCollabMessage(e.target.value)}
+              placeholder="Describe the recipe, Reel, or joint event idea..."
+              rows={3}
+              className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs"
+            />
+            <button type="submit" className="w-full py-2.5 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+              Send Request
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+            <h2 className="text-base font-bold">Collaboration Requests ({collabs.length})</h2>
+            {collabs.length === 0 ? (
+              <p className="text-xs text-[var(--color-muted-foreground)]">No collaboration requests yet.</p>
+            ) : (
+              collabs.map((c) => (
+                <div key={c.collab_id} className="p-3 rounded-xl border border-[var(--color-border)] text-xs space-y-1">
+                  <div className="flex justify-between font-bold">
+                    <span>{c.title}</span>
+                    <span className="uppercase text-[10px] px-2 py-0.5 rounded-full bg-[var(--color-muted)]">
+                      {c.status}
+                    </span>
+                  </div>
+                  <p className="text-[var(--color-muted-foreground)]">{c.message}</p>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       )}
     </div>

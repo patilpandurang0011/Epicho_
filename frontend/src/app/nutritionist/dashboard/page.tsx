@@ -1,207 +1,171 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/lib/auth";
-import { 
-  Stethoscope, Calendar, Clock, Video, UserCheck, ShieldCheck, 
-  FileText, CheckCircle2, ChevronRight, AlertCircle, Sparkles
-} from "lucide-react";
+import { apiRequest } from "@/lib/api";
+import { Calendar, CheckCircle2, ShieldCheck, Stethoscope, Video } from "lucide-react";
 
 export default function NutritionistDashboardPage() {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"appointments" | "clients" | "plans" | "credentials">("appointments");
+  const [profile, setProfile] = useState<any>(null);
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"appointments" | "credentials">("appointments");
+  const [msg, setMsg] = useState<string | null>(null);
 
-  const appointments = [
-    {
-      id: "1",
-      clientName: "Priya Sundaram",
-      age: 32,
-      goal: "PCOS Dietary Management & Anti-Inflammatory Plan",
-      date: "Today",
-      time: "4:00 PM – 4:45 PM",
-      status: "Upcoming",
-      teleconsultUrl: "https://meet.epicho.com/nutri-7201-meet",
-      consentGranted: true,
-    },
-    {
-      id: "2",
-      clientName: "Rohan Varma",
-      age: 28,
-      goal: "Clean Lean Bulk & Plant-based Protein Optimization",
-      date: "Tomorrow",
-      time: "11:00 AM – 11:45 AM",
-      status: "Confirmed",
-      teleconsultUrl: "https://meet.epicho.com/nutri-8402-meet",
-      consentGranted: true,
-    },
-    {
-      id: "3",
-      clientName: "Sunita Rao",
-      age: 54,
-      goal: "Pre-Diabetes Glycemic Index Diet Control",
-      date: "Nov 29, 2026",
-      time: "3:30 PM – 4:15 PM",
-      status: "Completed",
-      teleconsultUrl: "",
-      consentGranted: true,
+  const [qualification, setQualification] = useState("M.Sc Clinical Nutrition");
+  const [specialization, setSpecialization] = useState("Metabolic & Preventive Health");
+  const [fee, setFee] = useState("999");
+  const [bio, setBio] = useState("");
+  const [slots, setSlots] = useState("Mon 10:00 AM, Wed 04:00 PM, Fri 11:00 AM");
+
+  const loadData = async () => {
+    try {
+      const [prof, appts] = await Promise.all([
+        apiRequest("/consultations/nutritionist/me").catch(() => null),
+        apiRequest("/consultations/my-appointments").catch(() => []),
+      ]);
+      if (prof) {
+        setProfile(prof);
+        setSpecialization((prof.specializations || []).join(", "));
+        setFee(String(prof.consultation_fee || 999));
+        setBio(prof.bio || "");
+        setSlots((prof.availability_slots || []).join(", "));
+      }
+      setAppointments(Array.isArray(appts) ? appts : []);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const handleUpdateStatus = async (id: string, status: string) => {
+    await apiRequest(`/consultations/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+    setMsg(`Appointment marked ${status}.`);
+    loadData();
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await apiRequest("/consultations/nutritionist/me", {
+      method: "PUT",
+      body: JSON.stringify({
+        qualification,
+        specialization,
+        consultation_fee: parseFloat(fee) || 999,
+        bio,
+        availability_slots: slots.split(",").map((s) => s.trim()).filter(Boolean),
+      }),
+    });
+    setMsg("Nutritionist profile & availability updated.");
+    loadData();
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-border mb-8 gap-4">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-[var(--color-border)] gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight font-serif">Clinical Nutritionist Suite</h1>
-            <span className="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> IDA & FSSAI Certified
-            </span>
+            <h1 className="text-3xl font-bold tracking-tight">Nutritionist & Dietitian Dashboard</h1>
+            {profile?.is_verified && (
+              <span className="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" /> Verified
+              </span>
+            )}
           </div>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Clinical Practice: <span className="font-semibold text-stone-800">Dr. Anita Roy, M.Sc. Clinical Nutrition, RD</span> • Reg: #IDA-84920
+          <p className="text-xs text-[var(--color-muted-foreground)] mt-1">
+            {profile?.credentials || "Manage consultation enquiries, availability slots, and educational content. General educational content is not medical advice."}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/consultations"
-            className="inline-flex items-center gap-2 border border-border bg-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-stone-50 transition shadow-sm"
-          >
-            Public Booking Page
-          </Link>
-          <span className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">
-            <Calendar className="w-4 h-4" /> 2 Consultations Today
-          </span>
-        </div>
+        <Link href="/consultations" className="px-4 py-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)] text-xs font-semibold">
+          Public Consultations Page
+        </Link>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Active Clients</span>
-            <UserCheck className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">42</div>
-          <div className="text-xs text-emerald-600 font-semibold mt-1">94% plan adherence</div>
-        </div>
+      {msg && <div className="p-3 rounded-xl bg-[var(--color-muted)] text-xs font-semibold">{msg}</div>}
 
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Completed Sessions</span>
-            <Calendar className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">188</div>
-          <div className="text-xs text-muted-foreground mt-1">Over past 6 months</div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Client Rating</span>
-            <span className="text-amber-500 font-bold text-xs">★★★★★</span>
-          </div>
-          <div className="text-2xl font-black text-stone-900">4.95 / 5.0</div>
-          <div className="text-xs text-muted-foreground mt-1">From 56 clinical reviews</div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Diet Plans Formulated</span>
-            <FileText className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">76</div>
-          <div className="text-xs text-emerald-600 font-semibold mt-1">Integrated with AI Kitchen</div>
-        </div>
+      <div className="flex border-b border-[var(--color-border)] gap-2">
+        <button
+          onClick={() => setActiveTab("appointments")}
+          className={`px-4 py-2.5 border-b-2 text-xs font-bold ${
+            activeTab === "appointments"
+              ? "border-[var(--color-primary)] text-[var(--color-primary)]"
+              : "border-transparent text-[var(--color-muted-foreground)]"
+          }`}
+        >
+          Appointments ({appointments.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("credentials")}
+          className={`px-4 py-2.5 border-b-2 text-xs font-bold ${
+            activeTab === "credentials"
+              ? "border-[var(--color-primary)] text-[var(--color-primary)]"
+              : "border-transparent text-[var(--color-muted-foreground)]"
+          }`}
+        >
+          Credentials & Availability
+        </button>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-border mb-6">
-        {[
-          { id: "appointments", label: "Upcoming Consultations", icon: Calendar },
-          { id: "clients", label: "Client Health Records", icon: UserCheck },
-          { id: "plans", label: "Prescribed Meal Protocols", icon: FileText },
-          { id: "credentials", label: "Credentials & Verification", icon: ShieldCheck },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-5 py-3 border-b-2 text-sm font-semibold transition ${
-                isActive
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-stone-800"
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {activeTab === "appointments" && (
+      {loading ? (
+        <div className="py-12 text-center text-xs text-[var(--color-muted-foreground)]">Loading appointments...</div>
+      ) : activeTab === "appointments" ? (
         <div className="space-y-4">
-          {appointments.map((appt) => (
-            <div key={appt.id} className="bg-white p-6 rounded-2xl border border-border shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                  <h3 className="font-bold text-stone-900 text-base">{appt.clientName}</h3>
-                  <span className="text-xs text-muted-foreground">Age: {appt.age}</span>
-                  <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
-                    appt.status === "Upcoming" ? "bg-amber-100 text-amber-800" :
-                    appt.status === "Confirmed" ? "bg-blue-100 text-blue-800" : "bg-stone-100 text-stone-600"
-                  }`}>
-                    {appt.status}
-                  </span>
-                </div>
-                <p className="text-sm text-stone-600">{appt.goal}</p>
-                <div className="flex items-center gap-4 text-xs text-muted-foreground pt-1">
-                  <span className="flex items-center gap-1 font-semibold text-stone-800">
-                    <Calendar className="w-3.5 h-3.5 text-primary" /> {appt.date}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-muted-foreground" /> {appt.time}
-                  </span>
-                  <span className="flex items-center gap-1 text-emerald-600">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> HIPAA/DPDP Consent Verified
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {appt.teleconsultUrl && (
-                  <a
-                    href={appt.teleconsultUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition shadow-sm"
-                  >
-                    <Video className="w-4 h-4" /> Join Teleconsult
-                  </a>
-                )}
-                <button
-                  onClick={() => alert(`Opening medical notes for ${appt.clientName}`)}
-                  className="px-4 py-2 border border-border rounded-xl text-sm font-semibold text-stone-700 hover:bg-stone-50 transition"
-                >
-                  Clinical Notes
-                </button>
-              </div>
+          {appointments.length === 0 ? (
+            <div className="bg-[var(--color-card)] p-10 rounded-2xl border border-[var(--color-border)] text-center text-xs text-[var(--color-muted-foreground)]">
+              <Stethoscope className="w-8 h-8 mx-auto mb-2 text-[var(--color-primary)]" />
+              No consultation appointments scheduled yet.
             </div>
-          ))}
+          ) : (
+            appointments.map((appt) => (
+              <div key={appt.consultation_id} className="bg-[var(--color-card)] p-5 rounded-2xl border border-[var(--color-border)] flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm">{appt.client_name}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[var(--color-muted)] font-bold capitalize">
+                      {appt.status}
+                    </span>
+                  </div>
+                  <p className="text-[var(--color-muted-foreground)] flex items-center gap-2">
+                    <Calendar className="w-3.5 h-3.5" /> {new Date(appt.appointment_time).toLocaleString()} ({appt.duration_minutes}m)
+                  </p>
+                  {appt.share_health_data && (
+                    <p className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Client health consent granted
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {appt.meet_link && (
+                    <a href={appt.meet_link} target="_blank" rel="noreferrer" className="px-3 py-2 rounded-[10px] bg-[var(--color-primary)] text-white font-bold flex items-center gap-1">
+                      <Video className="w-3.5 h-3.5" /> Join
+                    </a>
+                  )}
+                  <button onClick={() => handleUpdateStatus(appt.consultation_id, "completed")} className="px-3 py-2 rounded-[10px] border border-[var(--color-border)] font-semibold">
+                    Mark Completed
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      )}
-
-      {activeTab !== "appointments" && (
-        <div className="bg-white p-12 text-center rounded-2xl border border-border shadow-sm">
-          <Stethoscope className="w-10 h-10 text-primary mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-stone-900 capitalize mb-1">{activeTab} Manager</h3>
-          <p className="text-muted-foreground text-sm max-w-md mx-auto">
-            Manage your patient consent workflows, digital diet chart issuance, and FSSAI/IDA certification renewals.
-          </p>
-        </div>
+      ) : (
+        <form onSubmit={handleSaveProfile} className="max-w-xl bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+          <h2 className="text-base font-bold">Credentials & Availability Slots</h2>
+          <input value={qualification} onChange={(e) => setQualification(e.target.value)} placeholder="Qualification" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+          <input value={specialization} onChange={(e) => setSpecialization(e.target.value)} placeholder="Specializations (comma-separated)" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+          <input type="number" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Consultation Fee (INR)" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+          <input value={slots} onChange={(e) => setSlots(e.target.value)} placeholder="Availability slots (comma-separated)" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+          <textarea value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Clinical bio" rows={3} className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+          <button type="submit" className="px-5 py-2.5 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+            Save Credentials
+          </button>
+        </form>
       )}
     </div>
   );

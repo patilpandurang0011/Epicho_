@@ -1,27 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --color-primary: #059669;
-  --color-secondary: #10b981;
-  --color-accent: #ea580c;
-  --color-terracotta: #9a3412;
-  --color-background: #fdfbf7;
-  --color-foreground: #0f172a;
-  --color-card: #ffffff;
-  --color-muted: #f5f0e6;
-  --color-muted-foreground: #475569;
-  --color-border: #e7dfd3;
-  --font-heading: "Playfair Display", Georgia, serif;
-  --font-body: "Karla", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-primary: #173D2D;
+  --color-secondary: #6B9B62;
+  --color-accent: #E9A15B;
+  --color-terracotta: #E9A15B;
+  --color-background: #F5EFE3;
+  --color-foreground: #303632;
+  --color-card: #FFFFFF;
+  --color-muted: #EFE7D8;
+  --color-muted-foreground: #6F776F;
+  --color-border: #E5DED3;
+  --font-heading: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .dark {
-  --color-background: #0d1511;
-  --color-foreground: #f4f1ea;
-  --color-card: #13211a;
-  --color-muted: #1a2d24;
-  --color-muted-foreground: #a7b8ae;
-  --color-border: #253d31;
+  --color-primary: #A7C4AE;
+  --color-secondary: #80A98A;
+  --color-accent: #F08A5D;
+  --color-background: #17231D;
+  --color-foreground: #F5EFE3;
+  --color-card: #24352B;
+  --color-muted: #1E2E25;
+  --color-muted-foreground: #B8C4BA;
+  --color-border: #405247;
 }
 
 body {
@@ -31,7 +34,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, .font-display {
+h1, h2, h3, h4, .font-display {
   font-family: var(--font-heading);
 }
 
@@ -56,9 +59,9 @@ button, a, [role="button"] {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4c7b2;
+  background: #c7bfb2;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #bfae94;
+  background: #9f9688;
 }

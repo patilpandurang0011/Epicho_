@@ -13,7 +13,9 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.ai_kitchen import router as ai_kitchen_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.blogs import router as blogs_router
+from app.api.v1.business_subtypes import router as business_subtypes_router
 from app.api.v1.consultations import router as consultations_router
+from app.api.v1.creator import router as creator_router
 from app.api.v1.grocery import router as grocery_router
 from app.api.v1.heritage import router as heritage_router
 from app.api.v1.meal_planner import router as meal_planner_router
@@ -60,6 +62,8 @@ for r in [
     restaurants_router,
     rankings_router,
     consultations_router,
+    creator_router,
+    business_subtypes_router,
     notifications_router,
     subscriptions_router,
     admin_router,

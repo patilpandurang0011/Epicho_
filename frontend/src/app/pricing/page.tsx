@@ -113,7 +113,7 @@ export default function PricingPage() {
       )}
 
       {/* Pricing Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Plan 1: Free */}
         <div className="bg-white rounded-3xl p-6 border border-[#F2E6E2] shadow-sm flex flex-col justify-between space-y-6">
           <div className="space-y-4">
@@ -143,10 +143,9 @@ export default function PricingPage() {
           </button>
         </div>
 
-        {/* Dynamic Plans from Backend (Premium ₹149, Creator ₹299, Business ₹599) */}
-        {plans.map((p) => {
+        {/* Dynamic Plans from Backend (Premium ₹149, Business ₹599) */}
+        {plans.filter((p) => !p.name.toLowerCase().includes("creator")).map((p) => {
           const isPremium = p.name.includes("Premium");
-          const isCreator = p.name.includes("Creator");
           const isBusiness = p.name.includes("Business");
 
           return (
@@ -167,7 +166,7 @@ export default function PricingPage() {
               <div className="space-y-4">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-[#9A3412]">
-                    {isCreator ? "For Chefs & Influencers" : isBusiness ? "For Restaurants & Brands" : "For Home Gourmets"}
+                    {isBusiness ? "For Restaurants, Chefs, Nutritionists & Brands" : "For Home Gourmets & Creators"}
                   </span>
                   <h3 className="text-2xl font-black text-[#0F172A]">{p.name}</h3>
                 </div>
@@ -182,15 +181,15 @@ export default function PricingPage() {
                 <ul className="space-y-2 text-xs text-stone-700 pt-2 border-t border-stone-100">
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-[#059669]" />
-                    {isCreator ? "Verified Creator Badge & Analytics" : isBusiness ? "Verified Business & FSSAI Profile" : "Unlimited AI Kitchen Generations"}
+                    {isBusiness ? "Verified Business & Subtype Dashboards" : "Unlimited AI Kitchen Generations"}
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-[#059669]" />
-                    {isCreator ? "4K Reels & Recipe Collections" : isBusiness ? "Menu Editor & Reviews Manager" : "Cuisine & Dish Fusion Studio"}
+                    {isBusiness ? "Menu, Catalog & Appointment Tools" : "Cuisine & Dish Fusion Studio"}
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-[#059669]" />
-                    {isCreator ? "Audience Engagement Reports" : isBusiness ? "Direct Customer Ordering Links" : "Pantry Deductions & Split Carts"}
+                    {isBusiness ? "Promotions & Engagement Insights" : "Advanced Meal Planning & Pantry"}
                   </li>
                   <li className="flex items-center gap-2">
                     <Check className="w-4 h-4 text-[#059669]" />

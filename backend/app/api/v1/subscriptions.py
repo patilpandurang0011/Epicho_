@@ -46,25 +46,22 @@ CURATED_PLANS = [
         "description": "Higher AI generation limits, cuisine & dish fusion, ingredient substitutions, personalized meal planning, nutrition summaries, ad-free.",
     },
     {
-        "plan_id": uuid.UUID("50000000-0000-0000-0000-000000000002"),
-        "name": "Creator Pro",
-        "price": 299.00,
-        "yearly_price": 2990.00,
-        "duration_days": 30,
-        "description": "All Premium features plus creator analytics, Reel performance reports, audience insights, and portfolio collections.",
-    },
-    {
         "plan_id": uuid.UUID("50000000-0000-0000-0000-000000000003"),
         "name": "Business Pro",
         "price": 599.00,
         "yearly_price": 5990.00,
         "duration_days": 30,
-        "description": "Restaurant profile & menu management, business analytics, offers & promotions, and review engagement reports.",
+        "description": "Subtype-specific professional tools for Restaurant, Nutritionist, Chef, and Food Brand dashboards.",
     },
 ]
 
 
 def ensure_plans(db: Session):
+    creator_pro_id = uuid.UUID("50000000-0000-0000-0000-000000000002")
+    legacy_creator = db.query(SubscriptionPlan).filter(SubscriptionPlan.plan_id == creator_pro_id).first()
+    if legacy_creator:
+        legacy_creator.is_active = False
+
     for p in CURATED_PLANS:
         existing = db.query(SubscriptionPlan).filter(SubscriptionPlan.plan_id == p["plan_id"]).first()
         if not existing:
@@ -232,6 +229,39 @@ async def razorpay_webhook(
         raise HTTPException(status_code=401, detail="Invalid Razorpay webhook signature.")
     payload = await request.json()
     event = payload.get("event", "")
+    payment_entity = payload.get("payload", {}).get("payment", {}).get("entity", {})
+    gateway_payment_id = payment_entity.get("id")
+    gateway_order_id = payment_entity.get("order_id")
+
+    if gateway_payment_id or gateway_order_id:
+        payment = None
+        if gateway_payment_id:
+            payment = db.query(Payment).filter(Payment.gateway_payment_id == gateway_payment_id).first()
+        if not payment and gateway_order_id:
+            payment = db.query(Payment).filter(Payment.gateway_order_id == gateway_order_id).first()
+
+        if payment:
+            if event in {"payment.captured", "subscription.charged"}:
+                payment.status = "paid"
+                payment.paid_at = datetime.now(timezone.utc)
+                if payment.subscription:
+                    payment.subscription.status = "active"
+            elif event == "payment.failed":
+                payment.status = "failed"
+            elif event in {"refund.processed", "payment.refunded"}:
+                payment.status = "refunded"
+                if payment.subscription:
+                    payment.subscription.status = "cancelled"
+                    db.add(
+                        SubscriptionHistory(
+                            user_id=payment.subscription.user_id,
+                            subscription_id=payment.subscription.subscription_id,
+                            event_type="refunded",
+                            notes=f"Webhook {event} processed for {gateway_payment_id or gateway_order_id}.",
+                        )
+                    )
+            db.commit()
+
     return {"received": True, "event": event}
 
 

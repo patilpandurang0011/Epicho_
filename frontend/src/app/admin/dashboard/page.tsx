@@ -35,7 +35,12 @@ export default function AdminDashboardPage() {
       const m = await apiRequest("/admin/moderation");
       setReports(m);
       const v = await apiRequest("/admin/verifications");
-      setVerifications(v);
+      const combined = [
+        ...(v?.businesses || []).map((b: any) => ({ ...b, entityType: "business" })),
+        ...(v?.nutritionists || []).map((n: any) => ({ ...n, entityType: "nutritionist" })),
+        ...(v?.requests || []).map((r: any) => ({ ...r, name: r.user_name, entityType: "request" })),
+      ];
+      setVerifications(combined);
       const a = await apiRequest("/admin/audit-logs");
       setAuditLogs(a);
     } catch (err: any) {
@@ -62,9 +67,9 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleVerificationReview = async (businessId: string, status: string) => {
+  const handleVerificationReview = async (targetId: string, status: string, entityType = "business") => {
     try {
-      await apiRequest(`/admin/verifications/${businessId}/review`, {
+      await apiRequest(`/admin/verifications/${targetId}/review?entity_type=${entityType}`, {
         method: "POST",
         body: JSON.stringify({ status })
       });
@@ -273,13 +278,13 @@ export default function AdminDashboardPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleVerificationReview(v.id, "rejected")}
+                          onClick={() => handleVerificationReview(v.id, "rejected", v.entityType || "business")}
                           className="px-3 py-1.5 rounded-xl border border-red-300 text-red-700 font-bold hover:bg-red-50"
                         >
                           Reject
                         </button>
                         <button
-                          onClick={() => handleVerificationReview(v.id, "verified")}
+                          onClick={() => handleVerificationReview(v.id, "verified", v.entityType || "business")}
                           className="px-3 py-1.5 rounded-xl bg-[#059669] text-white font-bold hover:bg-emerald-800"
                         >
                           Approve & Badge

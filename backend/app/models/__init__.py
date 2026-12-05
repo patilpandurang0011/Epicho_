@@ -42,7 +42,12 @@ from app.models.business import (
     NutritionistProfile,
     Consultation,
     VerificationRequest,
+    ChefProfile,
+    FoodBrandProfile,
+    BrandProduct,
+    BrandCampaign,
 )
+from app.models.creator import CreatorCalendarItem, CreatorCollaboration
 from app.models.discovery import HiddenGem, RankingPeriod, RankingVote, BlogPost
 from app.models.subscription import SubscriptionPlan, Subscription, Payment, Invoice, SubscriptionHistory
 from app.models.admin import ModerationReport, AuditLog, Notification, SupportTicket, SystemConfig
@@ -58,6 +63,8 @@ __all__ = [
     "Ingredient", "MealPlan", "MealPlanItem", "GroceryList", "GroceryListItem", "PantryItem",
     "BusinessProfile", "MenuItem", "BusinessReview", "Promotion", "NutritionistProfile",
     "Consultation", "VerificationRequest",
+    "ChefProfile", "FoodBrandProfile", "BrandProduct", "BrandCampaign",
+    "CreatorCalendarItem", "CreatorCollaboration",
     "HiddenGem", "RankingPeriod", "RankingVote", "BlogPost",
     "SubscriptionPlan", "Subscription", "Payment", "Invoice", "SubscriptionHistory",
     "ModerationReport", "AuditLog", "Notification", "SupportTicket", "SystemConfig",

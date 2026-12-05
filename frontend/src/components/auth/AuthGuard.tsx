@@ -12,10 +12,13 @@ const PRIVATE_PATHS = [
   "/meal-planner",
   "/grocery",
   "/create-recipe",
+  "/create-blog",
   "/upload-post",
   "/upload-reel",
   "/creator/dashboard",
   "/business/dashboard",
+  "/business/chef",
+  "/business/food-brand",
   "/nutritionist/dashboard",
   "/critic/dashboard",
 ];

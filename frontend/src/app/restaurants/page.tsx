@@ -1,16 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { 
   UtensilsCrossed, 
   MapPin, 
   Phone, 
   Clock, 
   ShieldCheck, 
-  Star, 
-  Search, 
-  ChevronRight,
-  Sparkles
+  Star
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 
@@ -134,17 +132,17 @@ export default function RestaurantsPage() {
                 )}
               </div>
 
-              <div className="pt-4 border-t border-stone-100 flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 fill-emerald-600 text-emerald-600" />
-                  4.8 Rating
+              <div className="pt-4 border-t border-[var(--color-border)] flex items-center justify-between">
+                <span className="text-xs font-bold text-[#6B9B62] flex items-center gap-1">
+                  <Star className="w-3.5 h-3.5 fill-[#E9A15B] text-[#E9A15B]" />
+                  {res.average_rating ? `${Number(res.average_rating).toFixed(1)} Rating` : "Featured Kitchen"}
                 </span>
-                <button
-                  onClick={() => alert(`Contacting ${res.business_name}`)}
-                  className="px-4 py-2 rounded-xl bg-[#0F172A] text-white font-bold text-xs hover:bg-stone-800 transition-colors"
+                <Link
+                  href={`/restaurants/${res.business_id}`}
+                  className="px-4 py-2 rounded-xl bg-[#173D2D] text-white font-bold text-xs hover:opacity-90 transition-opacity"
                 >
-                  View Details & Order
-                </button>
+                  View Details & Menu
+                </Link>
               </div>
             </div>
           ))}

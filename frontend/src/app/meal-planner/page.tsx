@@ -84,7 +84,7 @@ export default function MealPlannerPage() {
   const handleGenerateGroceryList = async () => {
     if (!mealPlan) return;
     try {
-      await apiRequest(`/grocery/generate-from-plan/${mealPlan.plan_id}?subtract_pantry=true`, {
+      await apiRequest(`/grocery/generate/${mealPlan.plan_id}?subtract_pantry=true`, {
         method: "POST"
       });
       window.location.href = "/grocery";

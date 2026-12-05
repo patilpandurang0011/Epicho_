@@ -263,3 +263,71 @@ def create_promotion(
     db.add(promo)
     db.commit()
     return {"message": "Promotion published.", "promotion_id": str(promo.promotion_id)}
+
+
+@router.patch("/{business_id}/menu/{menu_item_id}")
+def toggle_menu_item_stock(
+    business_id: uuid.UUID,
+    menu_item_id: uuid.UUID,
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    biz = db.query(BusinessProfile).filter(BusinessProfile.business_id == business_id).first()
+    if not biz:
+        raise HTTPException(status_code=404, detail="Business not found.")
+    ensure_owner_or_permission(current_user, biz.owner_user_id, "user.manage", db)
+    item = (
+        db.query(MenuItem)
+        .filter(MenuItem.menu_item_id == menu_item_id, MenuItem.business_id == business_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Menu item not found.")
+    item.in_stock = not item.in_stock
+    db.commit()
+    return {"menu_item_id": str(item.menu_item_id), "is_available": item.in_stock}
+
+
+@router.delete("/{business_id}/menu/{menu_item_id}")
+def delete_menu_item(
+    business_id: uuid.UUID,
+    menu_item_id: uuid.UUID,
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    biz = db.query(BusinessProfile).filter(BusinessProfile.business_id == business_id).first()
+    if not biz:
+        raise HTTPException(status_code=404, detail="Business not found.")
+    ensure_owner_or_permission(current_user, biz.owner_user_id, "user.manage", db)
+    item = (
+        db.query(MenuItem)
+        .filter(MenuItem.menu_item_id == menu_item_id, MenuItem.business_id == business_id)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Menu item not found.")
+    db.delete(item)
+    db.commit()
+    return {"message": "Menu item deleted."}
+
+
+@router.get("/{business_id}/analytics")
+def get_business_analytics(
+    business_id: uuid.UUID,
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    biz = db.query(BusinessProfile).filter(BusinessProfile.business_id == business_id).first()
+    if not biz:
+        raise HTTPException(status_code=404, detail="Business not found.")
+    ensure_owner_or_permission(current_user, biz.owner_user_id, "user.manage", db)
+    reviews = db.query(BusinessReview).filter(BusinessReview.business_id == business_id).all()
+    promos = db.query(Promotion).filter(Promotion.business_id == business_id, Promotion.is_active.is_(True)).count()
+    avg_rating = round(sum(r.rating for r in reviews) / len(reviews), 2) if reviews else 0.0
+    return {
+        "menu_items_count": len(biz.menu_items),
+        "reviews_count": len(reviews),
+        "average_rating": avg_rating,
+        "active_promotions": promos,
+        "verification_status": biz.verification_status,
+    }

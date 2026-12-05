@@ -187,7 +187,7 @@ export default function HomePage() {
             </div>
             <h4 className="text-xl font-bold text-[#0F172A]">Meal Planner & Smart Grocery</h4>
             <p className="text-stone-600 text-sm leading-relaxed">
-              Drag-and-drop weekly meal planning with automatic grocery list generation. Automatically subtracts pantry ingredients and connects to Blinkit, Zepto, and Instamart.
+              Drag-and-drop weekly meal planning with manual grocery list generation. Automatically aggregates duplicate ingredients and subtracts pantry items.
             </p>
             <a href="/meal-planner" className="inline-flex items-center gap-1 text-sm font-bold text-[#059669] hover:text-emerald-800">
               Plan your week <ArrowRight className="w-4 h-4" />

@@ -887,3 +887,34 @@ def update_me(
     db.commit()
     db.refresh(current_user)
     return serialize_user(current_user, db)
+
+
+@router.get("/export-data")
+def export_my_data(
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Export the authenticated user's profile and content metadata (DPDP data portability)."""
+    user_payload = serialize_user(current_user, db).model_dump(mode="json")
+    return {
+        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "account": user_payload,
+        "recipes_count": len(current_user.recipes or []),
+        "posts_count": len(current_user.posts or []),
+        "recipes": [{"recipe_id": str(r.recipe_id), "title": r.title, "slug": r.slug} for r in (current_user.recipes or [])],
+        "posts": [{"post_id": str(p.post_id), "caption": p.caption, "created_at": p.created_at.isoformat() if p.created_at else None} for p in (current_user.posts or [])],
+    }
+
+
+@router.delete("/me", status_code=status.HTTP_200_OK)
+def delete_my_account(
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Soft-delete the authenticated user account and revoke all active sessions."""
+    current_user.status = "deleted"
+    db.query(UserSession).filter(UserSession.user_id == current_user.user_id).update(
+        {"is_revoked": True}, synchronize_session=False
+    )
+    db.commit()
+    return {"message": "Your account has been deactivated and all active sessions revoked."}

@@ -1,6 +1,7 @@
 import uuid
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -156,3 +157,59 @@ def update_consultation_status(
     c.status = req.status
     db.commit()
     return {"message": f"Consultation updated to '{req.status}'."}
+
+
+class NutritionistSelfUpdate(BaseModel):
+    qualification: str = "M.Sc Clinical Nutrition"
+    specialization: str = "Metabolic & Preventive Health"
+    experience_years: int = 5
+    certification: str = "RD (IDA)"
+    consultation_fee: float = 999.0
+    bio: Optional[str] = None
+    availability_slots: List[str] = ["Mon 10:00 AM", "Wed 04:00 PM", "Fri 11:00 AM"]
+
+
+@router.get("/nutritionist/me", response_model=NutritionistProfileResponse)
+def get_my_nutritionist_profile(
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    prof = db.query(NutritionistProfile).filter(NutritionistProfile.user_id == current_user.user_id).first()
+    if not prof:
+        prof = NutritionistProfile(user_id=current_user.user_id)
+        db.add(prof)
+        db.commit()
+        db.refresh(prof)
+    return NutritionistProfileResponse(
+        nutritionist_id=prof.nutritionist_id,
+        user_id=prof.user_id,
+        full_name=current_user.full_name,
+        credentials=prof.credentials,
+        specializations=prof.specializations,
+        consultation_fee=float(prof.consultation_fee or 999.0),
+        bio=prof.bio,
+        is_verified=prof.is_verified,
+        avatar_url=current_user.avatar_url,
+        availability_slots=prof.availability_slots or [],
+    )
+
+
+@router.put("/nutritionist/me")
+def upsert_my_nutritionist_profile(
+    req: NutritionistSelfUpdate,
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    prof = db.query(NutritionistProfile).filter(NutritionistProfile.user_id == current_user.user_id).first()
+    if not prof:
+        prof = NutritionistProfile(user_id=current_user.user_id)
+        db.add(prof)
+    prof.qualification = req.qualification
+    prof.specialization = req.specialization
+    prof.experience_years = req.experience_years
+    prof.certification = req.certification
+    prof.consultation_fee = req.consultation_fee
+    prof.bio = req.bio
+    prof.availability_slots = req.availability_slots
+    db.commit()
+    return {"message": "Nutritionist profile updated."}

@@ -1,152 +1,136 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Clock, User, Sparkles, ArrowRight, Tag } from "lucide-react";
+import { apiRequest } from "@/lib/api";
+import { BookOpen, Clock, ArrowRight } from "lucide-react";
 
 export default function BlogsPage() {
-  const blogs = [
-    {
-      id: "1",
-      title: "The Alchemy of Slow Dum Cooking: Science Behind the Sealed Handi",
-      excerpt: "Discover why dough-sealed cooking traps 94% of volatile organic aromatics and how gentle steam pressure tenderizes spices.",
-      author: "Pandurang Kulkarni",
-      role: "Culinary Historian",
-      readTime: "6 min read",
-      category: "Culinary Science",
-      date: "Nov 24, 2026",
-      cover: "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80"
-    },
-    {
-      id: "2",
-      title: "Ancient Grains Revival: How Millets Are Transforming Modern Gastronomy",
-      excerpt: "From Ragi sourdough to Foxtail risotto, chefs across Mumbai and Bangalore are redefining sustainable, low-glycemic indulgence.",
-      author: "Dr. Anita Roy",
-      role: "Clinical Nutritionist",
-      readTime: "8 min read",
-      category: "Nutrition & Health",
-      date: "Nov 22, 2026",
-      cover: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80"
-    },
-    {
-      id: "3",
-      title: "Demystifying Bayesian Food Critic Rankings: Why Raw Averages Lie",
-      excerpt: "Why EpiCho uses Dirichlet-multinomial Bayesian scoring with exposure-ratio penalties to unearth true neighborhood Hidden Gems.",
-      author: "EpiCho Engineering",
-      role: "Platform Tech",
-      readTime: "5 min read",
-      category: "Platform Tech",
-      date: "Nov 20, 2026",
-      cover: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80"
-    }
-  ];
+  const [blogs, setBlogs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiRequest("/blogs?limit=20")
+      .then((data) => setBlogs(Array.isArray(data) ? data : []))
+      .catch(() => setBlogs([]))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const featured = blogs[0];
+  const rest = blogs.slice(1);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <span className="text-xs font-bold uppercase tracking-wider text-primary bg-primary/10 px-3 py-1 rounded-full inline-block mb-3">
+    <div className="max-w-7xl mx-auto px-4 py-10 space-y-10">
+      <div className="text-center max-w-2xl mx-auto">
+        <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-primary)] bg-[var(--color-muted)] px-3 py-1 rounded-full inline-block mb-3">
           The EpiCho Culinary Gazette
         </span>
-        <h1 className="text-4xl font-black text-stone-900 font-serif tracking-tight">
+        <h1 className="text-4xl font-black tracking-tight">
           Food Stories, Science & Heritage
         </h1>
-        <p className="text-muted-foreground mt-2 text-sm">
-          Deep-dives into cooking techniques, clinical nutrition research, regional heritage stories, and platform tech.
+        <p className="text-[var(--color-muted-foreground)] mt-2 text-sm">
+          Deep-dives into cooking techniques, nutrition education, regional heritage stories, and culinary craft.
         </p>
       </div>
 
-      {/* Featured Blog */}
-      <div className="bg-white rounded-3xl border border-border overflow-hidden shadow-sm hover:shadow-md transition mb-12 grid grid-cols-1 md:grid-cols-2">
-        <div className="relative aspect-video md:aspect-auto h-full min-h-[300px]">
-          <img
-            src={blogs[0].cover}
-            alt={blogs[0].title}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute top-4 left-4">
-            <span className="bg-primary text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-              Featured Story
-            </span>
-          </div>
+      {loading ? (
+        <div className="text-center py-16 text-[var(--color-muted-foreground)] text-sm">
+          Loading culinary articles...
         </div>
-        <div className="p-8 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
-              <span className="font-semibold text-primary">{blogs[0].category}</span>
-              <span>•</span>
-              <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {blogs[0].readTime}</span>
-              <span>•</span>
-              <span>{blogs[0].date}</span>
-            </div>
-            <h2 className="text-2xl font-black text-stone-900 font-serif mb-3 leading-snug">
-              {blogs[0].title}
-            </h2>
-            <p className="text-stone-600 text-sm leading-relaxed mb-6">
-              {blogs[0].excerpt}
-            </p>
-          </div>
-          <div className="flex items-center justify-between pt-4 border-t border-border">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-stone-900 text-white flex items-center justify-center font-bold text-xs">
-                PK
-              </div>
-              <div>
-                <span className="text-xs font-bold text-stone-900 block">{blogs[0].author}</span>
-                <span className="text-[11px] text-muted-foreground">{blogs[0].role}</span>
-              </div>
-            </div>
-            <button
-              onClick={() => alert(`Reading: ${blogs[0].title}`)}
-              className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1"
-            >
-              Read Article <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+      ) : blogs.length === 0 ? (
+        <div className="text-center py-16 bg-[var(--color-card)] rounded-2xl border border-[var(--color-border)] space-y-2">
+          <BookOpen className="w-10 h-10 mx-auto text-[var(--color-muted-foreground)]" />
+          <h2 className="font-bold text-lg">No articles published yet</h2>
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            Community authors and nutritionists can publish articles from the Creator Dashboard.
+          </p>
         </div>
-      </div>
-
-      {/* Blog Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        {blogs.slice(1).map((blog) => (
-          <div key={blog.id} className="bg-white rounded-2xl border border-border overflow-hidden shadow-sm hover:border-primary/50 transition flex flex-col justify-between">
-            <div className="relative aspect-video">
-              <img
-                src={blog.cover}
-                alt={blog.title}
-                className="w-full h-full object-cover"
-              />
-              <span className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm text-stone-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
-                {blog.category}
-              </span>
-            </div>
-            <div className="p-6 flex-1 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                  <span>{blog.date}</span>
-                  <span>•</span>
-                  <span>{blog.readTime}</span>
+      ) : (
+        <>
+          {featured && (
+            <div className="bg-[var(--color-card)] rounded-2xl border border-[var(--color-border)] overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-2">
+              <div className="relative aspect-video md:aspect-auto min-h-[280px] bg-[var(--color-muted)]">
+                {featured.cover_image_url && (
+                  <img
+                    src={featured.cover_image_url}
+                    alt={featured.title}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+                <span className="absolute top-4 left-4 bg-[var(--color-primary)] text-white text-xs font-bold px-3 py-1 rounded-full">
+                  Featured Story
+                </span>
+              </div>
+              <div className="p-8 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center gap-3 text-xs text-[var(--color-muted-foreground)] mb-3">
+                    <span className="font-semibold text-[var(--color-primary)]">{featured.category}</span>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />{" "}
+                      {featured.published_at
+                        ? new Date(featured.published_at).toLocaleDateString()
+                        : "Published"}
+                    </span>
+                  </div>
+                  <h2 className="text-2xl font-black mb-3 leading-snug">{featured.title}</h2>
+                  <p className="text-[var(--color-muted-foreground)] text-sm leading-relaxed mb-6">
+                    {featured.excerpt}
+                  </p>
                 </div>
-                <h3 className="text-lg font-bold text-stone-900 font-serif mb-2 leading-snug">
-                  {blog.title}
-                </h3>
-                <p className="text-xs text-stone-600 line-clamp-3 mb-4 leading-relaxed">
-                  {blog.excerpt}
-                </p>
-              </div>
-              <div className="flex items-center justify-between pt-3 border-t border-border">
-                <span className="text-xs font-semibold text-stone-700">By {blog.author}</span>
-                <button
-                  onClick={() => alert(`Reading: ${blog.title}`)}
-                  className="text-xs font-bold text-primary hover:underline"
-                >
-                  Read More →
-                </button>
+                <div className="flex items-center justify-between pt-4 border-t border-[var(--color-border)]">
+                  <span className="text-xs font-bold">By {featured.author_name || "EpiCho Author"}</span>
+                  <Link
+                    href={`/blogs/${featured.slug}`}
+                    className="text-xs font-bold text-[var(--color-primary)] hover:underline inline-flex items-center gap-1"
+                  >
+                    Read Article <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {rest.map((blog) => (
+              <div
+                key={blog.blog_id}
+                className="bg-[var(--color-card)] rounded-2xl border border-[var(--color-border)] overflow-hidden shadow-sm flex flex-col justify-between"
+              >
+                <div className="relative aspect-video bg-[var(--color-muted)]">
+                  {blog.cover_image_url && (
+                    <img
+                      src={blog.cover_image_url}
+                      alt={blog.title}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                  <span className="absolute top-3 left-3 bg-[var(--color-card)]/90 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                    {blog.category}
+                  </span>
+                </div>
+                <div className="p-6 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold mb-2 leading-snug">{blog.title}</h3>
+                    <p className="text-xs text-[var(--color-muted-foreground)] line-clamp-3 mb-4 leading-relaxed">
+                      {blog.excerpt}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-[var(--color-border)]">
+                    <span className="text-xs font-semibold">By {blog.author_name || "EpiCho Author"}</span>
+                    <Link
+                      href={`/blogs/${blog.slug}`}
+                      className="text-xs font-bold text-[var(--color-primary)] hover:underline"
+                    >
+                      Read More →
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </div>
   );
 }

@@ -435,3 +435,20 @@ def get_ai_quota(
     db: Session = Depends(get_db),
 ):
     return _get_quota_status(current_user, request, db)
+
+
+@router.post("/{request_id}/feedback")
+def rate_ai_recipe(
+    request_id: uuid.UUID,
+    rating: int,
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if rating < 1 or rating > 5:
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5.")
+    row = db.query(AIRequest).filter(AIRequest.request_id == request_id).first()
+    if not row or row.user_id != current_user.user_id:
+        raise HTTPException(status_code=404, detail="AI generation record not found.")
+    row.user_rating = rating
+    db.commit()
+    return {"message": "Thank you for rating this AI recipe.", "rating": rating}

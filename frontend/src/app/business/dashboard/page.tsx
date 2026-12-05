@@ -1,303 +1,355 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/lib/auth";
-import { 
-  Building2, UtensilsCrossed, Star, TrendingUp, Clock, MapPin, 
-  PlusCircle, CheckCircle2, MessageSquare, AlertCircle, ShieldCheck
+import { apiRequest } from "@/lib/api";
+import {
+  Building2,
+  PlusCircle,
+  ShieldCheck,
+  Star,
+  Tag,
+  Trash2,
+  UtensilsCrossed,
 } from "lucide-react";
 
 export default function BusinessDashboardPage() {
-  const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"menu" | "reviews" | "analytics" | "profile">("menu");
+  const [biz, setBiz] = useState<any>(null);
+  const [analytics, setAnalytics] = useState<any>(null);
+  const [reviews, setReviews] = useState<any[]>([]);
+  const [promos, setPromos] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<"menu" | "reviews" | "promotions" | "profile">("menu");
+  const [msg, setMsg] = useState<string | null>(null);
 
-  const [menuItems, setMenuItems] = useState([
-    { id: "1", name: "Truffle Butter Dal Makhani", category: "Mains", price: 380, isVeg: true, inStock: true },
-    { id: "2", name: "Smoked Galouti Kebabs (6 pcs)", category: "Starters", price: 440, isVeg: false, inStock: true },
-    { id: "3", name: "Saffron Khameeri Roti", category: "Breads", price: 95, isVeg: true, inStock: true },
-    { id: "4", name: "Rose Kulfi Falooda", category: "Desserts", price: 210, isVeg: true, inStock: false },
-  ]);
+  // Business setup form
+  const [bizName, setBizName] = useState("");
+  const [address, setAddress] = useState("");
+  const [cuisineType, setCuisineType] = useState("Indian");
+  const [fssai, setFssai] = useState("");
 
+  // Menu form
   const [newItemName, setNewItemName] = useState("");
   const [newItemPrice, setNewItemPrice] = useState("");
-  const [newItemCategory, setNewItemCategory] = useState("Mains");
-  const [newItemVeg, setNewItemVeg] = useState(true);
+  const [newItemDesc, setNewItemDesc] = useState("");
 
-  const handleAddMenuItem = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newItemName || !newItemPrice) return;
-    const item = {
-      id: Date.now().toString(),
-      name: newItemName,
-      category: newItemCategory,
-      price: parseFloat(newItemPrice),
-      isVeg: newItemVeg,
-      inStock: true
-    };
-    setMenuItems([item, ...menuItems]);
-    setNewItemName("");
-    setNewItemPrice("");
+  // Promo form
+  const [promoTitle, setPromoTitle] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const [promoPct, setPromoPct] = useState("15");
+
+  // Reply state
+  const [replyMap, setReplyMap] = useState<Record<string, string>>({});
+
+  const loadBusiness = async () => {
+    try {
+      const data = await apiRequest("/restaurants/my-business");
+      setBiz(data);
+      setBizName(data.business_name);
+      setAddress(data.address);
+      setCuisineType(data.cuisine_type || "Indian");
+      setFssai(data.fssai_license_no || "");
+
+      const [an, rv, pr] = await Promise.all([
+        apiRequest(`/restaurants/${data.business_id}/analytics`).catch(() => null),
+        apiRequest(`/restaurants/${data.business_id}/reviews`).catch(() => []),
+        apiRequest(`/restaurants/${data.business_id}/promotions`).catch(() => []),
+      ]);
+      setAnalytics(an);
+      setReviews(Array.isArray(rv) ? rv : []);
+      setPromos(Array.isArray(pr) ? pr : []);
+    } catch {
+      setBiz(null);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const toggleStock = (id: string) => {
-    setMenuItems(menuItems.map(item => item.id === id ? { ...item, inStock: !item.inStock } : item));
+  useEffect(() => {
+    loadBusiness();
+  }, []);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiRequest("/restaurants", {
+        method: "POST",
+        body: JSON.stringify({
+          business_name: bizName,
+          business_type: "Restaurant",
+          address,
+          cuisine_type: cuisineType,
+          fssai_license_no: fssai || undefined,
+          contact_info: { timings: "11:00 AM - 11:00 PM" },
+        }),
+      });
+      setMsg("Restaurant profile saved.");
+      loadBusiness();
+    } catch (err: any) {
+      setMsg(err.message);
+    }
+  };
+
+  const handleAddMenuItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!biz) return;
+    try {
+      await apiRequest(`/restaurants/${biz.business_id}/menu`, {
+        method: "POST",
+        body: JSON.stringify({
+          name: newItemName,
+          description: newItemDesc,
+          price: parseFloat(newItemPrice),
+          category: "Mains",
+          is_available: true,
+        }),
+      });
+      setNewItemName("");
+      setNewItemPrice("");
+      setNewItemDesc("");
+      loadBusiness();
+    } catch (err: any) {
+      setMsg(err.message);
+    }
+  };
+
+  const handleToggleStock = async (itemId: string) => {
+    if (!biz) return;
+    await apiRequest(`/restaurants/${biz.business_id}/menu/${itemId}`, { method: "PATCH" });
+    loadBusiness();
+  };
+
+  const handleDeleteMenuItem = async (itemId: string) => {
+    if (!biz) return;
+    await apiRequest(`/restaurants/${biz.business_id}/menu/${itemId}`, { method: "DELETE" });
+    loadBusiness();
+  };
+
+  const handleReplyReview = async (reviewId: string) => {
+    const owner_reply = replyMap[reviewId]?.trim();
+    if (!owner_reply) return;
+    await apiRequest(`/restaurants/reviews/${reviewId}/reply`, {
+      method: "POST",
+      body: JSON.stringify({ owner_reply }),
+    });
+    loadBusiness();
+  };
+
+  const handleAddPromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!biz) return;
+    await apiRequest(`/restaurants/${biz.business_id}/promotions`, {
+      method: "POST",
+      body: JSON.stringify({
+        title: promoTitle,
+        promo_code: promoCode || undefined,
+        discount_percent: parseInt(promoPct, 10) || 10,
+      }),
+    });
+    setPromoTitle("");
+    setPromoCode("");
+    loadBusiness();
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-border mb-8 gap-4">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      {/* Subtype Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[var(--color-border)]">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight font-serif">Restaurant & Business Suite</h1>
-            <span className="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> FSSAI Verified
-            </span>
-          </div>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Managing <span className="font-semibold text-stone-800">Bukhara Heritage Bistro</span> • License: #10023022001942
+          <h1 className="text-3xl font-bold tracking-tight">Restaurant Dashboard</h1>
+          <p className="text-xs text-[var(--color-muted-foreground)] mt-1">
+            {biz ? `${biz.business_name} • ${biz.address}` : "Create your Restaurant profile to manage digital menus, reviews, and offers."}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/restaurants"
-            className="inline-flex items-center gap-2 border border-border bg-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-stone-50 transition shadow-sm"
-          >
-            View Public Profile
+        <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <Link href="/nutritionist/dashboard" className="px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)]">
+            Nutritionist Dashboard
           </Link>
-          <span className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">
-            <Clock className="w-4 h-4" /> Open Now (12:00 PM – 11:30 PM)
-          </span>
+          <Link href="/business/chef" className="px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)]">
+            Chef Dashboard
+          </Link>
+          <Link href="/business/food-brand" className="px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-[var(--color-card)]">
+            Food Brand Dashboard
+          </Link>
         </div>
       </div>
 
-      {/* Overview Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Profile Views (30D)</span>
-            <TrendingUp className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">28,940</div>
-          <div className="text-xs text-emerald-600 font-semibold mt-1">+18.2% from rankings</div>
-        </div>
+      {msg && (
+        <div className="p-3 rounded-xl bg-[var(--color-muted)] text-xs font-semibold">{msg}</div>
+      )}
 
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Average Rating</span>
-            <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">4.8 / 5.0</div>
-          <div className="text-xs text-muted-foreground mt-1">From 342 verified diners</div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Active Menu Items</span>
-            <UtensilsCrossed className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">{menuItems.length} Dishes</div>
-          <div className="text-xs text-muted-foreground mt-1">3 seasonal specials active</div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
-          <div className="flex items-center justify-between text-muted-foreground mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider">Table Queries</span>
-            <MessageSquare className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-2xl font-black text-stone-900">64</div>
-          <div className="text-xs text-emerald-600 font-semibold mt-1">100% response rate</div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex border-b border-border mb-6">
-        {[
-          { id: "menu", label: "Menu Management", icon: UtensilsCrossed },
-          { id: "reviews", label: "Guest Reviews & Critic Notes", icon: Star },
-          { id: "analytics", label: "Diner Traffic Analytics", icon: TrendingUp },
-          { id: "profile", label: "Operating Hours & Location", icon: MapPin },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 px-5 py-3 border-b-2 text-sm font-semibold transition ${
-                isActive
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-stone-800"
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {activeTab === "menu" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Menu Items Table */}
-          <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-border shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-stone-900 font-serif">Live Digital Menu</h3>
-              <span className="text-xs text-muted-foreground">{menuItems.length} items listed</span>
+      {loading ? (
+        <div className="py-16 text-center text-sm text-[var(--color-muted-foreground)]">Loading restaurant profile...</div>
+      ) : !biz ? (
+        <form onSubmit={handleSaveProfile} className="max-w-xl bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-4">
+          <h2 className="text-lg font-bold flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-[var(--color-primary)]" /> Register Restaurant Profile
+          </h2>
+          <input required value={bizName} onChange={(e) => setBizName(e.target.value)} placeholder="Restaurant Name" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-sm" />
+          <input required value={address} onChange={(e) => setAddress(e.target.value)} placeholder="City & Street Address" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-sm" />
+          <input value={cuisineType} onChange={(e) => setCuisineType(e.target.value)} placeholder="Cuisine Type" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-sm" />
+          <input value={fssai} onChange={(e) => setFssai(e.target.value)} placeholder="FSSAI License No. (optional)" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-sm" />
+          <button type="submit" className="px-5 py-2.5 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+            Create Restaurant Profile
+          </button>
+        </form>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-[var(--color-card)] p-4 rounded-2xl border border-[var(--color-border)]">
+              <p className="text-xs font-bold text-[var(--color-muted-foreground)]">Menu Items</p>
+              <p className="text-2xl font-bold mt-1">{analytics?.menu_items_count ?? biz.menu_items?.length ?? 0}</p>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-border text-xs text-muted-foreground font-bold uppercase">
-                    <th className="py-3 px-2">Dish</th>
-                    <th className="py-3 px-2">Category</th>
-                    <th className="py-3 px-2">Price</th>
-                    <th className="py-3 px-2">Availability</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {menuItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-stone-50/50">
-                      <td className="py-3 px-2">
-                        <div className="flex items-center gap-2">
-                          <span className={`w-2.5 h-2.5 rounded-full ${item.isVeg ? "bg-emerald-600" : "bg-rose-600"}`} />
-                          <span className="font-semibold text-stone-900">{item.name}</span>
-                        </div>
-                      </td>
-                      <td className="py-3 px-2 text-stone-600">{item.category}</td>
-                      <td className="py-3 px-2 font-bold text-stone-900">₹{item.price}</td>
-                      <td className="py-3 px-2">
-                        <button
-                          onClick={() => toggleStock(item.id)}
-                          className={`text-xs px-2.5 py-1 rounded-full font-bold transition ${
-                            item.inStock
-                              ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
-                              : "bg-rose-100 text-rose-800 hover:bg-rose-200"
-                          }`}
-                        >
-                          {item.inStock ? "In Stock" : "Sold Out"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="bg-[var(--color-card)] p-4 rounded-2xl border border-[var(--color-border)]">
+              <p className="text-xs font-bold text-[var(--color-muted-foreground)]">Average Rating</p>
+              <p className="text-2xl font-bold mt-1">{analytics?.average_rating ?? 0} / 5</p>
+            </div>
+            <div className="bg-[var(--color-card)] p-4 rounded-2xl border border-[var(--color-border)]">
+              <p className="text-xs font-bold text-[var(--color-muted-foreground)]">Reviews</p>
+              <p className="text-2xl font-bold mt-1">{analytics?.reviews_count ?? reviews.length}</p>
+            </div>
+            <div className="bg-[var(--color-card)] p-4 rounded-2xl border border-[var(--color-border)]">
+              <p className="text-xs font-bold text-[var(--color-muted-foreground)]">Verification</p>
+              <p className="text-sm font-bold mt-2 flex items-center gap-1 capitalize">
+                <ShieldCheck className="w-4 h-4 text-[var(--color-secondary)]" /> {biz.verification_status}
+              </p>
             </div>
           </div>
 
-          {/* Add Menu Item Card */}
-          <div className="bg-white p-6 rounded-2xl border border-border shadow-sm h-fit">
-            <h3 className="text-base font-bold text-stone-900 mb-4 font-serif flex items-center gap-2">
-              <PlusCircle className="w-4 h-4 text-primary" /> Add New Dish
-            </h3>
-            <form onSubmit={handleAddMenuItem} className="space-y-4">
-              <div>
-                <label className="text-xs font-semibold text-stone-700 block mb-1">Dish Name</label>
-                <input
-                  type="text"
-                  value={newItemName}
-                  onChange={(e) => setNewItemName(e.target.value)}
-                  placeholder="e.g. Kashmiri Kahwa Chai"
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs font-semibold text-stone-700 block mb-1">Price (₹)</label>
-                  <input
-                    type="number"
-                    value={newItemPrice}
-                    onChange={(e) => setNewItemPrice(e.target.value)}
-                    placeholder="250"
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-stone-700 block mb-1">Category</label>
-                  <select
-                    value={newItemCategory}
-                    onChange={(e) => setNewItemCategory(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white"
-                  >
-                    <option value="Starters">Starters</option>
-                    <option value="Mains">Mains</option>
-                    <option value="Breads">Breads</option>
-                    <option value="Desserts">Desserts</option>
-                    <option value="Beverages">Beverages</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4 pt-1">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="radio"
-                    name="diet"
-                    checked={newItemVeg}
-                    onChange={() => setNewItemVeg(true)}
-                    className="text-primary"
-                  />
-                  <span className="text-xs font-semibold text-emerald-700">Vegetarian</span>
-                </label>
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="radio"
-                    name="diet"
-                    checked={!newItemVeg}
-                    onChange={() => setNewItemVeg(false)}
-                    className="text-primary"
-                  />
-                  <span className="text-xs font-semibold text-rose-700">Non-Veg</span>
-                </label>
-              </div>
-
+          <div className="flex border-b border-[var(--color-border)] gap-2">
+            {(["menu", "reviews", "promotions", "profile"] as const).map((tab) => (
               <button
-                type="submit"
-                className="w-full py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/95 transition shadow-sm mt-2"
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-4 py-2.5 border-b-2 text-xs font-bold capitalize ${
+                  activeTab === tab
+                    ? "border-[var(--color-primary)] text-[var(--color-primary)]"
+                    : "border-transparent text-[var(--color-muted-foreground)]"
+                }`}
               >
-                Publish to Menu
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          {activeTab === "menu" && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+                <h2 className="text-base font-bold flex items-center gap-2">
+                  <UtensilsCrossed className="w-4 h-4 text-[var(--color-primary)]" /> Digital Menu
+                </h2>
+                {biz.menu_items?.length === 0 ? (
+                  <p className="text-xs text-[var(--color-muted-foreground)]">No menu items yet.</p>
+                ) : (
+                  biz.menu_items.map((m: any) => (
+                    <div key={m.item_id} className="flex items-center justify-between p-3 rounded-xl border border-[var(--color-border)] text-xs">
+                      <div>
+                        <p className="font-bold">{m.name}</p>
+                        <p className="text-[var(--color-muted-foreground)]">₹{m.price} • {m.description}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => handleToggleStock(m.item_id)} className="px-2.5 py-1 rounded-full bg-[var(--color-muted)] font-bold">
+                          {m.is_available ? "In Stock" : "Sold Out"}
+                        </button>
+                        <button onClick={() => handleDeleteMenuItem(m.item_id)} className="text-[var(--color-muted-foreground)] hover:text-red-600">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form onSubmit={handleAddMenuItem} className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3 h-fit">
+                <h3 className="text-base font-bold flex items-center gap-1.5">
+                  <PlusCircle className="w-4 h-4 text-[var(--color-primary)]" /> Add Menu Item
+                </h3>
+                <input required value={newItemName} onChange={(e) => setNewItemName(e.target.value)} placeholder="Dish Name" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+                <input required type="number" step="0.01" value={newItemPrice} onChange={(e) => setNewItemPrice(e.target.value)} placeholder="Price (INR)" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+                <input value={newItemDesc} onChange={(e) => setNewItemDesc(e.target.value)} placeholder="Short description" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+                <button type="submit" className="w-full py-2.5 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+                  Publish Dish
+                </button>
+              </form>
+            </div>
+          )}
+
+          {activeTab === "reviews" && (
+            <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-4">
+              <h2 className="text-base font-bold flex items-center gap-2">
+                <Star className="w-4 h-4 text-[var(--color-accent)]" /> Customer & Critic Reviews
+              </h2>
+              {reviews.length === 0 ? (
+                <p className="text-xs text-[var(--color-muted-foreground)]">No reviews yet.</p>
+              ) : (
+                reviews.map((r) => (
+                  <div key={r.review_id} className="p-4 rounded-xl border border-[var(--color-border)] text-xs space-y-2">
+                    <div className="flex justify-between font-bold">
+                      <span>{r.author_name}</span>
+                      <span>{r.rating} / 5</span>
+                    </div>
+                    <p>{r.review_text}</p>
+                    {r.owner_reply ? (
+                      <p className="p-2 rounded-lg bg-[var(--color-muted)]">
+                        <strong>Owner Reply:</strong> {r.owner_reply}
+                      </p>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          value={replyMap[r.review_id] || ""}
+                          onChange={(e) => setReplyMap({ ...replyMap, [r.review_id]: e.target.value })}
+                          placeholder="Write an owner reply..."
+                          className="flex-1 px-3 py-1.5 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs"
+                        />
+                        <button onClick={() => handleReplyReview(r.review_id)} className="px-3 py-1.5 rounded-[10px] bg-[var(--color-primary)] text-white font-bold">
+                          Reply
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {activeTab === "promotions" && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <form onSubmit={handleAddPromo} className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3 h-fit">
+                <h2 className="text-base font-bold flex items-center gap-2">
+                  <Tag className="w-4 h-4 text-[var(--color-accent)]" /> Create Offer / Event
+                </h2>
+                <input required value={promoTitle} onChange={(e) => setPromoTitle(e.target.value)} placeholder="Offer Title" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+                <input value={promoCode} onChange={(e) => setPromoCode(e.target.value)} placeholder="Promo Code (optional)" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+                <input type="number" value={promoPct} onChange={(e) => setPromoPct(e.target.value)} placeholder="Discount %" className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+                <button type="submit" className="w-full py-2.5 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+                  Publish Offer
+                </button>
+              </form>
+              <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+                <h2 className="text-base font-bold">Active Offers ({promos.length})</h2>
+                {promos.map((p) => (
+                  <div key={p.promotion_id} className="p-3 rounded-xl border border-[var(--color-border)] text-xs flex justify-between">
+                    <span className="font-bold">{p.title}</span>
+                    <span>{p.discount_percent}% OFF</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "profile" && (
+            <form onSubmit={handleSaveProfile} className="max-w-xl bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+              <h2 className="text-base font-bold">Update Restaurant Details</h2>
+              <input required value={bizName} onChange={(e) => setBizName(e.target.value)} className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+              <input required value={address} onChange={(e) => setAddress(e.target.value)} className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+              <input value={cuisineType} onChange={(e) => setCuisineType(e.target.value)} className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+              <input value={fssai} onChange={(e) => setFssai(e.target.value)} className="w-full px-3 py-2 rounded-[10px] border border-[var(--color-border)] bg-transparent text-xs" />
+              <button type="submit" className="px-5 py-2 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-bold">
+                Save Changes
               </button>
             </form>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "reviews" && (
-        <div className="bg-white p-6 rounded-2xl border border-border shadow-sm space-y-4">
-          <h3 className="text-lg font-bold text-stone-900 font-serif">Customer Feedback & Critic Reviews</h3>
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl border border-border">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-stone-900 text-sm">Aditi Sharma</span>
-                  <span className="text-xs text-amber-500 font-bold">★★★★★</span>
-                </div>
-                <span className="text-xs text-muted-foreground">Yesterday</span>
-              </div>
-              <p className="text-sm text-stone-700">
-                “The Truffle Butter Dal Makhani has a silky, velvety texture that pairs unbelievably well with the khameeri roti. Outstanding hospitality!”
-              </p>
-              <div className="mt-3 pl-4 border-l-2 border-primary">
-                <span className="text-xs font-bold text-stone-900 block">Owner Response:</span>
-                <p className="text-xs text-stone-600">Thank you so much Aditi! We slow-cook our lentils for 18 hours over charcoal. Glad you loved it!</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {(activeTab === "analytics" || activeTab === "profile") && (
-        <div className="bg-white p-12 text-center rounded-2xl border border-border shadow-sm">
-          <Building2 className="w-10 h-10 text-primary mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-stone-900 capitalize mb-1">{activeTab} Hub</h3>
-          <p className="text-muted-foreground text-sm max-w-md mx-auto">
-            Manage your operating timings, geo-coordinates for delivery integrations, and dine-in peak hours telemetry.
-          </p>
-        </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -118,6 +118,12 @@ export default function AIKitchenResultsPage() {
     router.push(`/recipes/${created.slug}`);
   };
 
+  const handleRateRecipe = async (rating: number) => {
+    if (!user || !recipe?.request_id) return setMsg("Sign in with an active generation ID to rate.");
+    await apiRequest(`/ai-kitchen/${recipe.request_id}/feedback?rating=${rating}`, { method: "POST" });
+    setMsg(`Rated ${rating}/5 stars. Thank you for the feedback!`);
+  };
+
   const handleReportUnsafe = async () => {
     if (!user || !recipe?.request_id) return setMsg("Sign in with an active generation ID to report.");
     await apiRequest(`/ai-kitchen/${recipe.request_id}/report`, {
@@ -278,6 +284,23 @@ export default function AIKitchenResultsPage() {
                 <Button onClick={handleDownload} variant="outline" className="w-full" size="sm">
                   <Download className="w-4 h-4" /> Download JSON
                 </Button>
+                {user && recipe?.request_id && (
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <span className="font-semibold">Rate AI Output:</span>
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => handleRateRecipe(star)}
+                          className="px-2 py-1 rounded border border-[var(--color-border)] hover:bg-[var(--color-muted)] font-bold"
+                        >
+                          {star}★
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <Button onClick={handleReportUnsafe} variant="ghost" className="w-full text-red-600" size="sm">
                   <Flag className="w-4 h-4" /> Report Unsafe Output
                 </Button>

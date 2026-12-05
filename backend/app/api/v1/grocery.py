@@ -1,4 +1,3 @@
-import urllib.parse
 import uuid
 from datetime import date, timedelta
 from typing import List
@@ -11,14 +10,15 @@ from app.models.planning import GroceryList, GroceryListItem, Ingredient, MealPl
 from app.models.recipe import Recipe
 from app.models.user import UserAccount
 from app.schemas.planning import (
+    GroceryItemCreate,
     GroceryItemResponse,
+    GroceryItemUpdate,
     GroceryListResponse,
     PantryItemCreate,
     PantryItemResponse,
-    ShoppingLink,
 )
 
-router = APIRouter(prefix="/grocery", tags=["Smart Grocery & Pantry"])
+router = APIRouter(prefix="/grocery", tags=["Manual Grocery & Pantry"])
 
 PRICE_ESTIMATE_INR = {
     "Vegetables": 45.0,
@@ -30,18 +30,166 @@ PRICE_ESTIMATE_INR = {
 }
 
 
-def _build_shopping_links(ingredient_name: str) -> List[ShoppingLink]:
-    q = urllib.parse.quote_plus(ingredient_name)
-    return [
-        ShoppingLink(partner="Blinkit", url=f"https://blinkit.com/s/?q={q}"),
-        ShoppingLink(partner="BigBasket", url=f"https://www.bigbasket.com/ps/?q={q}"),
-        ShoppingLink(partner="Zepto", url=f"https://www.zeptonow.com/search?query={q}"),
-    ]
-
-
 def _estimate_cost(category: str, qty: float) -> float:
     base = PRICE_ESTIMATE_INR.get(category, 50.0)
     return round(max(15.0, min(450.0, base * max(0.5, qty / 2.0))), 2)
+
+
+def _serialize_grocery_list(grocery_list: GroceryList, db: Session, pantry_ids: set | None = None) -> GroceryListResponse:
+    pantry_ids = pantry_ids or set()
+    items_res = []
+    total_cost = 0.0
+    for it in grocery_list.items:
+        ing = it.ingredient or db.query(Ingredient).filter(Ingredient.ingredient_id == it.ingredient_id).first()
+        ing_name = ing.name if ing else "Ingredient"
+        cat = ing.category if ing else "General"
+        est = _estimate_cost(cat, float(it.quantity))
+        total_cost += est
+        items_res.append(
+            GroceryItemResponse(
+                item_id=it.item_id,
+                ingredient_name=ing_name,
+                category=cat,
+                quantity=float(it.quantity),
+                unit=it.unit,
+                purchased=it.purchased,
+                in_pantry=it.ingredient_id in pantry_ids,
+                estimated_cost_inr=est,
+            )
+        )
+    return GroceryListResponse(
+        list_id=grocery_list.list_id,
+        plan_id=grocery_list.plan_id,
+        fulfillment_status=grocery_list.fulfillment_status,
+        total_estimated_cost_inr=round(total_cost, 2),
+        items=items_res,
+    )
+
+
+def _get_or_create_current_list(user: UserAccount, db: Session) -> GroceryList:
+    today = date.today()
+    plan = (
+        db.query(MealPlan)
+        .filter(MealPlan.user_id == user.user_id, MealPlan.end_date >= today)
+        .order_by(MealPlan.start_date.desc())
+        .first()
+    )
+    if not plan:
+        plan = MealPlan(
+            user_id=user.user_id,
+            plan_name="Manual Grocery Plan",
+            week_start=today,
+            start_date=today,
+            end_date=today + timedelta(days=7),
+        )
+        db.add(plan)
+        db.flush()
+
+    grocery_list = db.query(GroceryList).filter(GroceryList.plan_id == plan.plan_id).first()
+    if not grocery_list:
+        grocery_list = GroceryList(plan_id=plan.plan_id, fulfillment_status="active")
+        db.add(grocery_list)
+        db.commit()
+        db.refresh(grocery_list)
+    return grocery_list
+
+
+@router.get("/current", response_model=GroceryListResponse)
+def get_current_grocery_list(
+    current_user: UserAccount = Depends(require_permission("grocery.manage_own")),
+    db: Session = Depends(get_db),
+):
+    grocery_list = _get_or_create_current_list(current_user, db)
+    pantry_ids = {p.ingredient_id for p in db.query(PantryItem).filter(PantryItem.user_id == current_user.user_id).all()}
+    return _serialize_grocery_list(grocery_list, db, pantry_ids)
+
+
+@router.post("/items", response_model=GroceryItemResponse)
+def add_manual_grocery_item(
+    req: GroceryItemCreate,
+    current_user: UserAccount = Depends(require_permission("grocery.manage_own")),
+    db: Session = Depends(get_db),
+):
+    grocery_list = _get_or_create_current_list(current_user, db)
+    ing = db.query(Ingredient).filter(Ingredient.name.ilike(req.ingredient_name.strip())).first()
+    if not ing:
+        ing = Ingredient(
+            name=req.ingredient_name.strip(),
+            category=req.category or "General",
+            calories_per_unit=50,
+            standard_unit=req.unit or "unit",
+        )
+        db.add(ing)
+        db.flush()
+
+    it = GroceryListItem(
+        list_id=grocery_list.list_id,
+        ingredient_id=ing.ingredient_id,
+        quantity=max(0.01, req.quantity),
+        unit=req.unit or ing.standard_unit,
+        purchased=False,
+    )
+    db.add(it)
+    db.commit()
+    db.refresh(it)
+    return GroceryItemResponse(
+        item_id=it.item_id,
+        ingredient_name=ing.name,
+        category=ing.category,
+        quantity=float(it.quantity),
+        unit=it.unit,
+        purchased=it.purchased,
+        in_pantry=False,
+        estimated_cost_inr=_estimate_cost(ing.category, float(it.quantity)),
+    )
+
+
+@router.patch("/items/{item_id}", response_model=GroceryItemResponse)
+def update_grocery_item(
+    item_id: uuid.UUID,
+    req: GroceryItemUpdate,
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    item = db.query(GroceryListItem).filter(GroceryListItem.item_id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found.")
+    ensure_owner_or_permission(current_user, item.grocery_list.plan.user_id, "user.manage", db)
+    if req.quantity is not None:
+        item.quantity = max(0.01, req.quantity)
+    if req.unit is not None:
+        item.unit = req.unit
+    if req.purchased is not None:
+        item.purchased = req.purchased
+    db.commit()
+    db.refresh(item)
+    ing = item.ingredient
+    cat = ing.category if ing else "General"
+    return GroceryItemResponse(
+        item_id=item.item_id,
+        ingredient_name=ing.name if ing else "Ingredient",
+        category=cat,
+        quantity=float(item.quantity),
+        unit=item.unit,
+        purchased=item.purchased,
+        in_pantry=False,
+        estimated_cost_inr=_estimate_cost(cat, float(item.quantity)),
+    )
+
+
+@router.delete("/items/{item_id}")
+def delete_grocery_item(
+    item_id: uuid.UUID,
+    current_user: UserAccount = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    item = db.query(GroceryListItem).filter(GroceryListItem.item_id == item_id).first()
+    if not item:
+        raise HTTPException(status_code=404, detail="Item not found.")
+    ensure_owner_or_permission(current_user, item.grocery_list.plan.user_id, "user.manage", db)
+    db.delete(item)
+    db.commit()
+    return {"message": "Grocery item removed."}
 
 
 @router.post("/generate/{plan_id}", response_model=GroceryListResponse)
@@ -115,7 +263,6 @@ def generate_grocery_list(
                 purchased=False,
                 in_pantry=pantry_avail > 0,
                 estimated_cost_inr=est,
-                shopping_links=_build_shopping_links(ing_name),
             )
         )
 
@@ -191,7 +338,6 @@ def generate_grocery_from_recipe(
                 purchased=False,
                 in_pantry=False,
                 estimated_cost_inr=est,
-                shopping_links=_build_shopping_links(ing_name),
             )
         )
     db.commit()

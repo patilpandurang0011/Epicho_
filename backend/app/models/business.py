@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Integer, Numeric, ForeignKey, Text, JSON
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, String, Boolean, DateTime, Date, Integer, Numeric, ForeignKey, Text, JSON
+from sqlalchemy.dialects.postgresql import UUID, ARRAY
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 from app.models.enums import BusinessCategoryEnum, VerificationStatusEnum
@@ -157,3 +157,73 @@ class VerificationRequest(Base):
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     user = relationship("UserAccount", foreign_keys=[user_id])
+
+
+class ChefProfile(Base):
+    __tablename__ = "chef_profiles"
+    __table_args__ = {"schema": "public"}
+
+    chef_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("public.user_accounts.user_id", ondelete="CASCADE"), nullable=False, unique=True)
+    business_id = Column(UUID(as_uuid=True), ForeignKey("public.business_profiles.business_id", ondelete="SET NULL"), nullable=True)
+    cuisine_specialties = Column(ARRAY(String), default=[], nullable=False)
+    signature_dishes = Column(ARRAY(String), default=[], nullable=False)
+    techniques = Column(JSON, default=[], nullable=False)
+    portfolio_url = Column(Text, nullable=True)
+    bio = Column(Text, nullable=True)
+    verification_status = Column(VerificationStatusEnum, default="pending", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    user = relationship("UserAccount")
+
+
+class FoodBrandProfile(Base):
+    __tablename__ = "food_brand_profiles"
+    __table_args__ = {"schema": "public"}
+
+    brand_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("public.user_accounts.user_id", ondelete="CASCADE"), nullable=False, unique=True)
+    business_id = Column(UUID(as_uuid=True), ForeignKey("public.business_profiles.business_id", ondelete="SET NULL"), nullable=True)
+    brand_name = Column(String, nullable=False)
+    story = Column(Text, nullable=True)
+    website_url = Column(Text, nullable=True)
+    verification_status = Column(VerificationStatusEnum, default="pending", nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    user = relationship("UserAccount")
+    products = relationship("BrandProduct", back_populates="brand", cascade="all, delete-orphan")
+    campaigns = relationship("BrandCampaign", back_populates="brand", cascade="all, delete-orphan")
+
+
+class BrandProduct(Base):
+    __tablename__ = "brand_products"
+    __table_args__ = {"schema": "public"}
+
+    product_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    brand_id = Column(UUID(as_uuid=True), ForeignKey("public.food_brand_profiles.brand_id", ondelete="CASCADE"), nullable=False)
+    name = Column(String, nullable=False)
+    category = Column(String, default="Pantry", nullable=False)
+    description = Column(Text, nullable=True)
+    ingredients_text = Column(Text, nullable=True)
+    allergen_info = Column(String, nullable=True)
+    image_url = Column(Text, nullable=True)
+    recipe_suggestion = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    brand = relationship("FoodBrandProfile", back_populates="products")
+
+
+class BrandCampaign(Base):
+    __tablename__ = "brand_campaigns"
+    __table_args__ = {"schema": "public"}
+
+    campaign_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    brand_id = Column(UUID(as_uuid=True), ForeignKey("public.food_brand_profiles.brand_id", ondelete="CASCADE"), nullable=False)
+    title = Column(String, nullable=False)
+    description = Column(Text, nullable=True)
+    status = Column(String, default="active", nullable=False)
+    start_date = Column(Date, nullable=True)
+    end_date = Column(Date, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    brand = relationship("FoodBrandProfile", back_populates="campaigns")

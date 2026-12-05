@@ -29,6 +29,8 @@ BASE_USER_PERMISSIONS: Set[str] = {
     "grocery.manage_own",
     "ranking.vote",
     "blog.create",
+    "creator.analytics",
+    "creator.collections",
 }
 
 ROLE_PERMISSION_MAP = {
@@ -39,7 +41,7 @@ ROLE_PERMISSION_MAP = {
     "business": set(BASE_USER_PERMISSIONS) | {"business.manage_own", "business.analytics"},
     "restaurant": set(BASE_USER_PERMISSIONS) | {"business.manage_own", "business.analytics"},
     "nutritionist": set(BASE_USER_PERMISSIONS) | {"consultation.provide", "nutrition.publish"},
-    "chef": set(BASE_USER_PERMISSIONS) | {"creator.analytics", "creator.collections", "consultation.provide"},
+    "chef": set(BASE_USER_PERMISSIONS) | {"creator.analytics", "creator.collections", "consultation.provide", "business.manage_own", "business.analytics"},
     "food_brand": set(BASE_USER_PERMISSIONS) | {"business.manage_own", "business.analytics"},
     "critic": set(BASE_USER_PERMISSIONS) | {"critic.review_official", "ranking.critic_weight"},
     "chefexpert": set(BASE_USER_PERMISSIONS) | {"creator.analytics", "consultation.provide"},

@@ -3,7 +3,7 @@ import shutil
 import subprocess
 import uuid
 from typing import List, Optional
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
@@ -30,6 +30,7 @@ from app.schemas.reels import (
     ReelUpdate,
 )
 from app.services.ai_kitchen import generate_ai_recipe
+from app.tasks.worker import compress_reel_video
 
 router = APIRouter(prefix="/reels", tags=["Reels"])
 
@@ -201,6 +202,7 @@ def get_reels(
 
 @router.post("/upload", response_model=ReelResponse)
 async def upload_reel_video(
+    background_tasks: BackgroundTasks,
     title: str = Form(...),
     caption: str = Form(""),
     category: str = Form("Home Cooking"),
@@ -283,6 +285,7 @@ async def upload_reel_video(
     db.add(new_reel)
     db.commit()
     db.refresh(new_reel)
+    background_tasks.add_task(compress_reel_video, video_path)
     return _serialize_reel(new_reel, current_user, db)
 
 
@@ -308,6 +311,7 @@ def create_reel(
     db.add(new_reel)
     db.commit()
     db.refresh(new_reel)
+    background_tasks.add_task(compress_reel_video, video_path)
     return _serialize_reel(new_reel, current_user, db)
 
 

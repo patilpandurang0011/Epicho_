@@ -145,6 +145,9 @@ export default function AIKitchenPage() {
       });
 
       setRecipe(result);
+      try {
+        sessionStorage.setItem("epicho_latest_ai_recipe", JSON.stringify(result));
+      } catch {}
       setActiveTab("ingredients");
     } catch (err: any) {
       alert(err.message || "Failed to generate recipe.");
@@ -546,13 +549,13 @@ export default function AIKitchenPage() {
               </div>
 
               {/* Allergen Alerts if any */}
-              {recipe.allergy_warnings && recipe.allergy_warnings.length > 0 && (
+              {recipe.allergen_warnings && recipe.allergen_warnings.length > 0 && (
                 <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1">
                   <div className="flex items-center gap-1.5 font-bold text-red-900">
                     <AlertTriangle className="w-4 h-4 text-red-600" />
                     <span>Safety Allergen Alert</span>
                   </div>
-                  {recipe.allergy_warnings.map((w: string, idx: number) => (
+                  {recipe.allergen_warnings.map((w: string, idx: number) => (
                     <p key={idx}>{w}</p>
                   ))}
                 </div>

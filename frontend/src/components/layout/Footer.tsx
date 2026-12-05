@@ -4,7 +4,7 @@ import { ChefHat, Heart } from "lucide-react";
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-[#14281D] text-stone-300 border-t border-emerald-950">
+    <footer className="bg-[#173D2D] text-stone-200 border-t border-[#24352B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-3">
@@ -48,7 +48,9 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-xs">
               <li><Link href="/about" className="hover:text-white transition-colors">About EpiCho</Link></li>
               <li><Link href="/creator/dashboard" className="hover:text-white transition-colors">Creator Studio</Link></li>
-              <li><Link href="/business/dashboard" className="hover:text-white transition-colors">Business Portal</Link></li>
+              <li><Link href="/business/dashboard" className="hover:text-white transition-colors">Restaurant Portal</Link></li>
+              <li><Link href="/business/chef" className="hover:text-white transition-colors">Chef Portal</Link></li>
+              <li><Link href="/business/food-brand" className="hover:text-white transition-colors">Food Brand Portal</Link></li>
               <li><Link href="/nutritionist/dashboard" className="hover:text-white transition-colors">Nutritionist Portal</Link></li>
               <li><Link href="/critic/dashboard" className="hover:text-white transition-colors">Food Critic Portal</Link></li>
               <li><Link href="/admin/login" className="hover:text-amber-300 transition-colors">Staff Admin Login</Link></li>
