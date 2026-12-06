@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #173D2D;
+  --color-secondary: #6B9B62;
+  --color-accent: #E9A15B;
+  --color-terracotta: #E9A15B;
+  --color-background: #F5EFE3;
+  --color-foreground: #303632;
+  --color-card: #FFFFFF;
+  --color-muted: #EFE7D8;
+  --color-muted-foreground: #6F776F;
+  --color-border: #E5DED3;
+  --font-heading: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.dark {
+  --color-primary: #A7C4AE;
+  --color-secondary: #80A98A;
+  --color-accent: #F08A5D;
+  --color-background: #17231D;
+  --color-foreground: #F5EFE3;
+  --color-card: #24352B;
+  --color-muted: #1E2E25;
+  --color-muted-foreground: #B8C4BA;
+  --color-border: #405247;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-heading);
+}
+
+button, a, [role="button"] {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7bfb2;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9f9688;
+}
