@@ -5,7 +5,10 @@ import Link from "next/link";
 import { apiRequest } from "@/lib/api";
 import {
   Building2,
+  Copy,
   PlusCircle,
+  Printer,
+  QrCode,
   ShieldCheck,
   Star,
   Tag,
@@ -19,7 +22,7 @@ export default function BusinessDashboardPage() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [promos, setPromos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"menu" | "reviews" | "promotions" | "profile">("menu");
+  const [activeTab, setActiveTab] = useState<"menu" | "qr-menu" | "reviews" | "promotions" | "profile">("menu");
   const [msg, setMsg] = useState<string | null>(null);
 
   // Business setup form
@@ -216,18 +219,24 @@ export default function BusinessDashboardPage() {
             </div>
           </div>
 
-          <div className="flex border-b border-[var(--color-border)] gap-2">
-            {(["menu", "reviews", "promotions", "profile"] as const).map((tab) => (
+          <div className="flex flex-wrap border-b border-[var(--color-border)] gap-2">
+            {([
+              { id: "menu", label: "Digital Menu" },
+              { id: "qr-menu", label: "QR Menu" },
+              { id: "reviews", label: "Reviews" },
+              { id: "promotions", label: "Offers & Events" },
+              { id: "profile", label: "Profile & Hours" },
+            ] as const).map((tab) => (
               <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`px-4 py-2.5 border-b-2 text-xs font-bold capitalize ${
-                  activeTab === tab
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2.5 border-b-2 text-xs font-bold ${
+                  activeTab === tab.id
                     ? "border-[var(--color-primary)] text-[var(--color-primary)]"
                     : "border-transparent text-[var(--color-muted-foreground)]"
                 }`}
               >
-                {tab}
+                {tab.label}
               </button>
             ))}
           </div>
@@ -271,6 +280,62 @@ export default function BusinessDashboardPage() {
                   Publish Dish
                 </button>
               </form>
+            </div>
+          )}
+
+          {activeTab === "qr-menu" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-4">
+                <h2 className="text-base font-bold flex items-center gap-2">
+                  <QrCode className="w-4 h-4 text-[var(--color-primary)]" /> Table QR Menu Card
+                </h2>
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  Share or print this menu link for guests to browse your live EpiCho digital menu and dishes.
+                </p>
+                <div className="p-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-muted)]/40 space-y-2">
+                  <p className="text-xs font-bold">{biz.business_name}</p>
+                  <p className="text-[11px] text-[var(--color-muted-foreground)] break-all">
+                    {typeof window !== "undefined" ? `${window.location.origin}/restaurants/${biz.business_id}` : `/restaurants/${biz.business_id}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = `${window.location.origin}/restaurants/${biz.business_id}`;
+                      navigator.clipboard?.writeText(url);
+                      setMsg("Public menu URL copied to clipboard.");
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-[var(--color-border)] text-xs font-semibold"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Copy Menu Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[var(--color-primary)] text-white text-xs font-semibold"
+                  >
+                    <Printer className="w-3.5 h-3.5" /> Print Menu Card
+                  </button>
+                  <Link
+                    href={`/restaurants/${biz.business_id}`}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-[var(--color-border)] text-xs font-semibold"
+                  >
+                    Open Public Menu
+                  </Link>
+                </div>
+              </div>
+              <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+                <h3 className="text-sm font-bold">Live Menu Preview ({(biz.menu_items || []).filter((m: any) => m.is_available).length} available)</h3>
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {(biz.menu_items || []).filter((m: any) => m.is_available).map((m: any) => (
+                    <div key={m.item_id} className="flex items-center justify-between text-xs py-1.5 border-b border-[var(--color-border)] last:border-b-0">
+                      <span className="font-medium">{m.name}</span>
+                      <span className="font-bold">₹{m.price}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 

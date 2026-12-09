@@ -9,6 +9,7 @@ import {
   Bookmark,
   Calendar,
   Eye,
+  FileText,
   Film,
   Heart,
   MessageSquare,
@@ -20,11 +21,12 @@ import {
   Handshake,
 } from "lucide-react";
 
-type TabId = "overview" | "content" | "calendar" | "ai-assist" | "collaborations";
+type TabId = "overview" | "content" | "audience" | "calendar" | "ai-assist" | "collaborations";
 
 export default function CreatorDashboardPage() {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [contentFilter, setContentFilter] = useState<"all" | "published" | "draft">("all");
   const [overview, setOverview] = useState<any>(null);
   const [content, setContent] = useState<any>(null);
   const [calendar, setCalendar] = useState<any[]>([]);
@@ -137,6 +139,12 @@ export default function CreatorDashboardPage() {
             <PlusCircle className="w-3.5 h-3.5 text-[var(--color-secondary)]" /> New Recipe
           </Link>
           <Link
+            href="/create-blog"
+            className="inline-flex items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-card)] px-3.5 py-2 rounded-[10px] text-xs font-semibold"
+          >
+            <FileText className="w-3.5 h-3.5 text-[var(--color-primary)]" /> Write Article
+          </Link>
+          <Link
             href="/upload-reel"
             className="inline-flex items-center gap-1.5 bg-[var(--color-primary)] text-white px-3.5 py-2 rounded-[10px] text-xs font-semibold"
           >
@@ -173,6 +181,7 @@ export default function CreatorDashboardPage() {
         {[
           { id: "overview", label: "Overview & Portfolio", icon: BarChart3 },
           { id: "content", label: "Content Manager", icon: Film },
+          { id: "audience", label: "Audience", icon: Users },
           { id: "calendar", label: "Content Calendar", icon: Calendar },
           { id: "ai-assist", label: "AI Creator Assistant", icon: Sparkles },
           { id: "collaborations", label: "Collaboration Hub", icon: Handshake },
@@ -241,28 +250,118 @@ export default function CreatorDashboardPage() {
       )}
 
       {activeTab === "content" && content && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {(["recipes", "reels", "posts", "blogs"] as const).map((group) => (
-            <div key={group} className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
-              <h2 className="text-base font-bold capitalize">
-                {group} ({content[group]?.length || 0})
-              </h2>
-              {content[group]?.length === 0 ? (
-                <p className="text-xs text-[var(--color-muted-foreground)]">No {group} yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {content[group].map((item: any) => (
-                    <div key={item.id} className="flex items-center justify-between p-2.5 rounded-xl border border-[var(--color-border)] text-xs">
-                      <span className="font-semibold truncate max-w-60">{item.title}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[var(--color-muted)] text-[11px] font-bold">
-                        {item.status}
-                      </span>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            {(["all", "published", "draft"] as const).map((statusFilter) => (
+              <button
+                key={statusFilter}
+                type="button"
+                onClick={() => setContentFilter(statusFilter)}
+                className={`px-3 py-1.5 rounded-[10px] text-xs font-semibold capitalize border ${
+                  contentFilter === statusFilter
+                    ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]"
+                    : "bg-[var(--color-card)] border-[var(--color-border)] text-[var(--color-muted-foreground)]"
+                }`}
+              >
+                {statusFilter}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {(["recipes", "reels", "posts", "blogs"] as const).map((group) => {
+              const items = (content[group] || []).filter((item: any) =>
+                contentFilter === "all" ? true : item.status === contentFilter
+              );
+              return (
+                <div key={group} className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+                  <h2 className="text-base font-bold capitalize">
+                    {group} ({items.length})
+                  </h2>
+                  {items.length === 0 ? (
+                    <p className="text-xs text-[var(--color-muted-foreground)]">No {group} matching filter.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {items.map((item: any) => {
+                        const href =
+                          group === "recipes" && item.slug
+                            ? `/recipes/${item.slug}`
+                            : group === "blogs" && item.slug
+                            ? `/blogs/${item.slug}`
+                            : group === "posts"
+                            ? `/posts/${item.id}`
+                            : "/reels";
+                        return (
+                          <div key={item.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--color-border)] text-xs">
+                            <Link href={href} className="font-semibold truncate max-w-52 hover:text-[var(--color-primary)]">
+                              {item.title}
+                            </Link>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {item.moderation_status && (
+                                <span className="px-2 py-0.5 rounded-full border border-[var(--color-border)] text-[10px] font-medium capitalize">
+                                  {item.moderation_status}
+                                </span>
+                              )}
+                              <span className="px-2 py-0.5 rounded-full bg-[var(--color-muted)] text-[11px] font-bold capitalize">
+                                {item.status}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  ))}
+                  )}
                 </div>
-              )}
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "audience" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3 h-fit">
+            <h2 className="text-base font-bold">Audience Summary</h2>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between py-2 border-b border-[var(--color-border)]">
+                <span className="text-[var(--color-muted-foreground)]">Followers</span>
+                <span className="font-bold">{overview?.followers ?? 0}</span>
+              </div>
+              <div className="flex justify-between py-2 border-b border-[var(--color-border)]">
+                <span className="text-[var(--color-muted-foreground)]">Following</span>
+                <span className="font-bold">{overview?.following ?? 0}</span>
+              </div>
+              <div className="flex justify-between py-2 border-b border-[var(--color-border)]">
+                <span className="text-[var(--color-muted-foreground)]">Recipe Views</span>
+                <span className="font-bold">{overview?.recipe_views ?? 0}</span>
+              </div>
+              <div className="flex justify-between py-2">
+                <span className="text-[var(--color-muted-foreground)]">Reel Views</span>
+                <span className="font-bold">{overview?.reel_views ?? 0}</span>
+              </div>
             </div>
-          ))}
+          </div>
+          <div className="lg:col-span-2 bg-[var(--color-card)] p-6 rounded-2xl border border-[var(--color-border)] space-y-3">
+            <h2 className="text-base font-bold">Recent Followers</h2>
+            {!overview?.recent_followers?.length ? (
+              <p className="text-xs text-[var(--color-muted-foreground)]">No followers yet. Publish a recipe or Reel to grow your audience.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {overview.recent_followers.map((f: any) => (
+                  <Link
+                    key={f.user_id}
+                    href={`/profile/${f.username}`}
+                    className="flex items-center justify-between p-3 rounded-xl border border-[var(--color-border)] hover:border-[var(--color-primary)] text-xs"
+                  >
+                    <div>
+                      <p className="font-bold">{f.full_name}</p>
+                      <p className="text-[var(--color-muted-foreground)]">@{f.username}</p>
+                    </div>
+                    <span className="text-[11px] font-semibold text-[var(--color-primary)]">View Profile</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
