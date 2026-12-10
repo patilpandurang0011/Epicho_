@@ -92,6 +92,42 @@ body {
   background-color: var(--navbar) !important;
 }
 
+.dark .text-\[\#0F172A\],
+.dark .text-stone-900,
+.dark .text-stone-800,
+.dark .text-stone-700 {
+  color: var(--text) !important;
+}
+
+.dark .text-stone-600,
+.dark .text-stone-500,
+.dark .text-stone-400 {
+  color: var(--secondary-text) !important;
+}
+
+.dark .border-stone-300,
+.dark .border-stone-200,
+.dark .border-\[\#F2E6E2\],
+.dark .border-\[\#E5DED3\] {
+  border-color: var(--border) !important;
+}
+
+.dark .bg-\[\#9A3412\],
+.dark .bg-\[\#173D2D\] {
+  background-color: var(--primary) !important;
+  color: #ffffff !important;
+}
+
+.dark .bg-\[\#9A3412\]:hover,
+.dark .hover\:bg-\[\#802B0F\]:hover {
+  background-color: var(--primary-hover) !important;
+}
+
+.dark .text-\[\#9A3412\],
+.dark .text-\[\#173D2D\] {
+  color: var(--primary) !important;
+}
+
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-heading);
   color: var(--color-heading);
