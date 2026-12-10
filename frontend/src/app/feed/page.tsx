@@ -35,6 +35,7 @@ export default function FeedPage() {
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaType, setMediaType] = useState("image");
   const [mediaUploading, setMediaUploading] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Active comments modal
@@ -281,60 +282,103 @@ export default function FeedPage() {
 
         <form onSubmit={handleCreatePost} className="space-y-3">
           <textarea
-            placeholder="Share your culinary triumph, flavor adjustments, or recipe remix..."
+            placeholder="What did you cook today? Write a quick note..."
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             rows={2}
             className="w-full px-4 py-3 rounded-2xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#9A3412]"
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <select
-              value={recipeId}
-              onChange={(e) => setRecipeId(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#9A3412]"
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-stone-300 text-xs font-semibold text-stone-700 cursor-pointer hover:border-[#9A3412] transition-colors">
+              <ImageIcon className="w-4 h-4 text-[#9A3412]" />
+              <input
+                type="file"
+                accept="image/*,video/mp4,video/webm,video/quicktime"
+                onChange={handleMediaUpload}
+                className="hidden"
+              />
+              {mediaUploading ? "Uploading..." : mediaUrl ? "Change Photo / Video" : "Add Photo or Video"}
+            </label>
+
+            {mediaUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMediaUrl("");
+                  setIsCookedThis(false);
+                }}
+                className="text-xs font-semibold text-red-600 hover:underline"
+              >
+                Remove media
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowMoreOptions((prev) => !prev)}
+              className="ml-auto text-xs font-semibold text-[#9A3412] hover:underline"
             >
-              <option value="">Link a recipe (optional)</option>
-              {availableRecipes.map((recipe) => <option key={recipe.recipe_id} value={recipe.recipe_id}>{recipe.title}</option>)}
-            </select>
-            <input
-              type="text"
-              placeholder="Dish Name (e.g. Kashmiri Dum Aloo)"
-              value={dishName}
-              onChange={(e) => setDishName(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#9A3412]"
-            />
-            <input
-              type="text"
-              placeholder="Cooking Technique (e.g. Slow Braise, Tawa Sear)"
-              value={technique}
-              onChange={(e) => setTechnique(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#9A3412]"
-            />
+              {showMoreOptions ? "Hide optional details" : "+ Add dish, technique or recipe"}
+            </button>
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-stone-600">
-            <ImageIcon className="w-4 h-4" />
-            <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" onChange={handleMediaUpload} />
-            {mediaUploading ? "Uploading…" : mediaUrl ? "Media ready" : "Upload a photo or video"}
-          </label>
+          {mediaUrl && (
+            <div className="rounded-2xl overflow-hidden border border-stone-200 max-h-64 bg-black/5">
+              {mediaType === "video" ? (
+                <video src={mediaUrl} controls className="w-full max-h-64 object-cover" />
+              ) : (
+                <img src={mediaUrl} alt="Upload preview" className="w-full max-h-64 object-cover" />
+              )}
+            </div>
+          )}
+
+          {showMoreOptions && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <input
+                type="text"
+                placeholder="Dish Name (optional)"
+                value={dishName}
+                onChange={(e) => setDishName(e.target.value)}
+                className="px-3.5 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#9A3412]"
+              />
+              <input
+                type="text"
+                placeholder="Technique (optional)"
+                value={technique}
+                onChange={(e) => setTechnique(e.target.value)}
+                className="px-3.5 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#9A3412]"
+              />
+              <select
+                value={recipeId}
+                onChange={(e) => setRecipeId(e.target.value)}
+                className="px-3.5 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#9A3412]"
+              >
+                <option value="">Link a recipe (optional)</option>
+                {availableRecipes.map((recipe) => <option key={recipe.recipe_id} value={recipe.recipe_id}>{recipe.title}</option>)}
+              </select>
+            </div>
+          )}
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
-            <label className="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isCookedThis}
-                onChange={(e) => setIsCookedThis(e.target.checked)}
-                disabled={!recipeId || !mediaUrl}
-                className="w-4 h-4 text-[#059669] rounded focus:ring-[#059669]"
-              />
-              <span className="text-[#059669]">Tag as "I Cooked This Recipe" proof (linked recipe and media required)</span>
-            </label>
+            {recipeId && mediaUrl ? (
+              <label className="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isCookedThis}
+                  onChange={(e) => setIsCookedThis(e.target.checked)}
+                  className="w-4 h-4 text-[#059669] rounded focus:ring-[#059669]"
+                />
+                <span className="text-[#059669]">Tag as &quot;I Cooked This Recipe&quot; proof</span>
+              </label>
+            ) : (
+              <span className="text-[11px] text-stone-400">Quick post: add a caption or photo/video and publish.</span>
+            )}
 
             <button
               type="submit"
-              disabled={isSubmitting || mediaUploading || (!caption && !dishName)}
-              className="px-6 py-2 rounded-xl bg-[#9A3412] text-white font-bold text-xs hover:bg-[#802B0F] transition-colors disabled:opacity-50"
+              disabled={isSubmitting || mediaUploading || (!caption && !dishName && !mediaUrl)}
+              className="px-6 py-2.5 rounded-xl bg-[#9A3412] text-white font-bold text-xs hover:bg-[#802B0F] transition-colors disabled:opacity-50"
             >
               {isSubmitting ? "Posting..." : "Publish to Feed"}
             </button>
