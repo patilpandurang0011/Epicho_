@@ -82,6 +82,16 @@ body {
   color: var(--color-muted-foreground);
 }
 
+.dark .bg-white {
+  background-color: var(--card) !important;
+  color: var(--text);
+}
+
+.dark .bg-white\/95,
+.dark .bg-white\/90 {
+  background-color: var(--navbar) !important;
+}
+
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-heading);
   color: var(--color-heading);
