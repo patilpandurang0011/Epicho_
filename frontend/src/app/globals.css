@@ -4,26 +4,29 @@
 
 :root {
   color-scheme: light;
-  --bg: #FAF8F4;
+  --bg: #F5F7FA;
   --navbar: #FFFFFF;
   --surface: #FFFFFF;
-  --card: #F1EDE6;
-  --text: #201C18;
-  --secondary-text: #756D63;
-  --muted: #93897E;
-  --primary: #C85D22;
-  --primary-hover: #A94719;
-  --soft-orange: #E9A078;
-  --highlight: #A8874F;
-  --border: #E4DED4;
-  --success: #21845B;
-  --error: #C43D35;
-  --warning: #A66A13;
+  --card: #E9EEF4;
+  --elevated: #FFFFFF;
+  --text: #101827;
+  --body: #425166;
+  --secondary-text: #425166;
+  --muted: #657386;
+  --primary: #E85D0F;
+  --primary-hover: #C94A08;
+  --orange-glow: #E85D0F;
+  --secondary: #0087A8;
+  --highlight: #0087A8;
+  --border: #D8E0E9;
+  --success: #07865A;
+  --error: #D92D42;
+  --warning: #A96600;
 
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
-  --color-secondary: var(--highlight);
-  --color-accent: var(--highlight);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--secondary);
   --color-terracotta: var(--primary);
   --color-background: var(--bg);
   --color-navbar: var(--navbar);
@@ -37,29 +40,32 @@
   --color-error: var(--error);
   --color-warning: var(--warning);
 
-  --font-heading: var(--font-playfair), "Playfair Display", Georgia, serif;
-  --font-luxury: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-heading: var(--font-space-grotesk), "Space Grotesk", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
   --font-body: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0B0B0D;
-  --navbar: #101013;
-  --surface: #151518;
-  --card: #202024;
-  --text: #F5F0E8;
-  --secondary-text: #B7AEA2;
-  --muted: #8D857C;
-  --primary: #E87532;
-  --primary-hover: #F18B4B;
-  --soft-orange: #F4B183;
-  --highlight: #C6A76B;
-  --border: #343136;
-  --success: #55B98A;
-  --error: #F07870;
-  --warning: #E8B45A;
+  --bg: #080B10;
+  --navbar: #0D1118;
+  --surface: #10151D;
+  --card: #171F2B;
+  --elevated: #202B39;
+  --text: #F4F7FB;
+  --body: #B6C2D0;
+  --secondary-text: #B6C2D0;
+  --muted: #9AA8B8;
+  --primary: #FF6B1A;
+  --primary-hover: #FF8A3D;
+  --orange-glow: #FF6B1A;
+  --secondary: #42D9FF;
+  --highlight: #42D9FF;
+  --border: #263342;
+  --success: #36D399;
+  --error: #FF5C69;
+  --warning: #FFC15A;
 }
 
 body {
