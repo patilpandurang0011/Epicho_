@@ -4,42 +4,62 @@
 
 :root {
   color-scheme: light;
-  --color-primary: #C85D22;
-  --color-primary-hover: #A94719;
-  --color-secondary: #A8874F;
-  --color-accent: #A8874F;
-  --color-terracotta: #C85D22;
-  --color-background: #FAF8F4;
-  --color-navbar: #FFFFFF;
-  --color-foreground: #756D63;
-  --color-heading: #201C18;
-  --color-card: #F1EDE6;
-  --color-muted: #FFFFFF;
-  --color-muted-foreground: #756D63;
-  --color-border: #E4DED4;
-  --color-success: #21845B;
-  --color-error: #C43D35;
-  --font-heading: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
+  --bg: #FAF8F4;
+  --navbar: #FFFFFF;
+  --surface: #FFFFFF;
+  --card: #F1EDE6;
+  --text: #201C18;
+  --secondary-text: #756D63;
+  --muted: #93897E;
+  --primary: #C85D22;
+  --primary-hover: #A94719;
+  --soft-orange: #E9A078;
+  --highlight: #A8874F;
+  --border: #E4DED4;
+  --success: #21845B;
+  --error: #C43D35;
+  --warning: #A66A13;
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--highlight);
+  --color-accent: var(--highlight);
+  --color-terracotta: var(--primary);
+  --color-background: var(--bg);
+  --color-navbar: var(--navbar);
+  --color-foreground: var(--text);
+  --color-heading: var(--text);
+  --color-card: var(--card);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--secondary-text);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-error: var(--error);
+  --color-warning: var(--warning);
+
+  --font-heading: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-luxury: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-body: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.dark {
+.dark,
+[data-theme="dark"] {
   color-scheme: dark;
-  --color-primary: #E87532;
-  --color-primary-hover: #F18B4B;
-  --color-secondary: #C6A76B;
-  --color-accent: #C6A76B;
-  --color-terracotta: #E87532;
-  --color-background: #0B0B0D;
-  --color-navbar: #101013;
-  --color-foreground: #B7AEA2;
-  --color-heading: #F5F0E8;
-  --color-card: #202024;
-  --color-muted: #151518;
-  --color-muted-foreground: #B7AEA2;
-  --color-border: #343136;
-  --color-success: #55B98A;
-  --color-error: #F07870;
+  --bg: #0B0B0D;
+  --navbar: #101013;
+  --surface: #151518;
+  --card: #202024;
+  --text: #F5F0E8;
+  --secondary-text: #B7AEA2;
+  --muted: #8D857C;
+  --primary: #E87532;
+  --primary-hover: #F18B4B;
+  --soft-orange: #F4B183;
+  --highlight: #C6A76B;
+  --border: #343136;
+  --success: #55B98A;
+  --error: #F07870;
+  --warning: #E8B45A;
 }
 
 body {
