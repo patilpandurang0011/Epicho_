@@ -37,7 +37,13 @@ export default function RegisterPage() {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Unable to create your account.";
       setError(message);
-      if (message.includes("verification email")) setCanResend(true);
+      if (
+        email &&
+        (message.toLowerCase().includes("verification email") ||
+          message.toLowerCase().includes("already exists"))
+      ) {
+        setCanResend(true);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -73,6 +79,16 @@ export default function RegisterPage() {
         {error && (
           <div role="alert" className="p-3 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-semibold">
             {error}
+            {canResend && email && (
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={handleResendVerification}
+                className="ml-2 underline disabled:opacity-50"
+              >
+                Resend link
+              </button>
+            )}
           </div>
         )}
         {notice && (
