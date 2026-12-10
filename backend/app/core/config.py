@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: Optional[str] = None
     SMTP_FROM: str = "EpiCho <no-reply@localhost>"
     SMTP_STARTTLS: bool = True
+    BREVO_API_KEY: Optional[str] = None
     EMAIL_OUTBOX_DIR: str = str(Path(__file__).resolve().parents[3] / ".dev-email-outbox")
 
     # Google Gemini AI API
@@ -92,8 +93,8 @@ class Settings(BaseSettings):
             raise ValueError("Use HTTPS origins in CORS_ALLOWED_ORIGINS in production.")
         if self.ALLOW_SANDBOX_PAYMENTS:
             raise ValueError("Disable ALLOW_SANDBOX_PAYMENTS in production.")
-        if not self.SMTP_HOST:
-            raise ValueError("Configure SMTP_HOST for production authentication emails.")
+        if not self.SMTP_HOST and not self.BREVO_API_KEY:
+            raise ValueError("Configure SMTP_HOST or BREVO_API_KEY for production authentication emails.")
         if (
             "SMTP_FROM" not in self.model_fields_set
             or "localhost" in self.SMTP_FROM.lower()

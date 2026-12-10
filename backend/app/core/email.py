@@ -1,8 +1,11 @@
 import smtplib
 import uuid
 from email.message import EmailMessage
+from email.utils import parseaddr
 from pathlib import Path
 from ssl import create_default_context
+
+import httpx
 
 from app.core.config import settings
 
@@ -16,10 +19,35 @@ def send_action_email(recipient: str, subject: str, action_url: str) -> None:
     message["From"] = settings.SMTP_FROM
     message["To"] = recipient
     message["Subject"] = subject
-    message.set_content(
+    body_text = (
         f"Use the following secure EpiCho link to continue. "
         f"If you did not request this, you can ignore this message.\n\n{action_url}\n"
     )
+    message.set_content(body_text)
+
+    if settings.BREVO_API_KEY:
+        sender_name, sender_email = parseaddr(settings.SMTP_FROM)
+        if not sender_email:
+            sender_email = settings.SMTP_FROM
+        try:
+            resp = httpx.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "api-key": settings.BREVO_API_KEY,
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "sender": {"name": sender_name or "EpiCho", "email": sender_email},
+                    "to": [{"email": recipient}],
+                    "subject": subject,
+                    "textContent": body_text,
+                },
+                timeout=10.0,
+            )
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise EmailDeliveryError("Authentication email could not be delivered.") from exc
+        return
 
     if settings.SMTP_HOST:
         try:
