@@ -20,15 +20,15 @@
 
 .dark {
   color-scheme: dark;
-  --color-primary: #A7C4AE;
-  --color-secondary: #80A98A;
-  --color-accent: #F08A5D;
-  --color-background: #17231D;
-  --color-foreground: #F5EFE3;
-  --color-card: #24352B;
-  --color-muted: #1E2E25;
-  --color-muted-foreground: #B8C4BA;
-  --color-border: #405247;
+  --color-primary: #34D399;
+  --color-secondary: #6EE7B7;
+  --color-accent: #F59E0B;
+  --color-background: #0B1120;
+  --color-foreground: #F8FAFC;
+  --color-card: #111827;
+  --color-muted: #1E293B;
+  --color-muted-foreground: #CBD5E1;
+  --color-border: #334155;
 }
 
 body {

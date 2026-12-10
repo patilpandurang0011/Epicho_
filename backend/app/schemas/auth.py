@@ -25,7 +25,7 @@ class LoginRequest(BaseModel):
 
 class RegisterRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=12, max_length=72)
+    password: str = Field(min_length=8, max_length=72)
     full_name: str = Field(min_length=2, max_length=100)
     username: str = Field(min_length=3, max_length=32, pattern=r"^[a-zA-Z0-9_]+$")
     diet_preference: Optional[Literal["veg", "non_veg", "vegan", "eggetarian", "jain"]] = "veg"
@@ -64,7 +64,7 @@ class PasswordResetRequest(EmailRequest):
 
 
 class PasswordResetConfirmRequest(EmailTokenRequest):
-    new_password: str = Field(min_length=12, max_length=72)
+    new_password: str = Field(min_length=8, max_length=72)
 
     @field_validator("new_password")
     @classmethod
@@ -208,7 +208,7 @@ class AdminInviteRequest(BaseModel):
 
 class AdminInviteAcceptRequest(EmailTokenRequest):
     email: EmailStr
-    password: str = Field(min_length=12, max_length=72)
+    password: str = Field(min_length=8, max_length=72)
     full_name: str = Field(min_length=2, max_length=100)
     username: str = Field(min_length=3, max_length=32, pattern=r"^[a-zA-Z0-9_]+$")
 
