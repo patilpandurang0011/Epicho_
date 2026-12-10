@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
   --color-primary: #173D2D;
   --color-secondary: #6B9B62;
   --color-accent: #E9A15B;
@@ -16,6 +19,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --color-primary: #A7C4AE;
   --color-secondary: #80A98A;
   --color-accent: #F08A5D;
@@ -32,6 +36,19 @@ body {
   color: var(--color-foreground);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+}
+
+.dark input,
+.dark textarea,
+.dark select {
+  background-color: var(--color-muted);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: var(--color-muted-foreground);
 }
 
 h1, h2, h3, h4, .font-display {
