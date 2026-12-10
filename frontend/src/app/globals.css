@@ -4,31 +4,42 @@
 
 :root {
   color-scheme: light;
-  --color-primary: #173D2D;
-  --color-secondary: #6B9B62;
-  --color-accent: #E9A15B;
-  --color-terracotta: #E9A15B;
-  --color-background: #F5EFE3;
-  --color-foreground: #303632;
-  --color-card: #FFFFFF;
-  --color-muted: #EFE7D8;
-  --color-muted-foreground: #6F776F;
-  --color-border: #E5DED3;
+  --color-primary: #C85D22;
+  --color-primary-hover: #A94719;
+  --color-secondary: #A8874F;
+  --color-accent: #A8874F;
+  --color-terracotta: #C85D22;
+  --color-background: #FAF8F4;
+  --color-navbar: #FFFFFF;
+  --color-foreground: #756D63;
+  --color-heading: #201C18;
+  --color-card: #F1EDE6;
+  --color-muted: #FFFFFF;
+  --color-muted-foreground: #756D63;
+  --color-border: #E4DED4;
+  --color-success: #21845B;
+  --color-error: #C43D35;
   --font-heading: var(--font-poppins), "Poppins", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: var(--font-inter), "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .dark {
   color-scheme: dark;
-  --color-primary: #34D399;
-  --color-secondary: #6EE7B7;
-  --color-accent: #F59E0B;
-  --color-background: #0B1120;
-  --color-foreground: #F8FAFC;
-  --color-card: #111827;
-  --color-muted: #1E293B;
-  --color-muted-foreground: #CBD5E1;
-  --color-border: #334155;
+  --color-primary: #E87532;
+  --color-primary-hover: #F18B4B;
+  --color-secondary: #C6A76B;
+  --color-accent: #C6A76B;
+  --color-terracotta: #E87532;
+  --color-background: #0B0B0D;
+  --color-navbar: #101013;
+  --color-foreground: #B7AEA2;
+  --color-heading: #F5F0E8;
+  --color-card: #202024;
+  --color-muted: #151518;
+  --color-muted-foreground: #B7AEA2;
+  --color-border: #343136;
+  --color-success: #55B98A;
+  --color-error: #F07870;
 }
 
 body {
@@ -53,6 +64,7 @@ body {
 
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-heading);
+  color: var(--color-heading);
 }
 
 button, a, [role="button"] {
