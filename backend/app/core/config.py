@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     FIELD_ENCRYPTION_KEY: Optional[str] = None
 
     # Authentication email
-    FRONTEND_BASE_URL: str = "http://localhost:3000"
+    FRONTEND_BASE_URL: str = "https://epicho-a9nj.vercel.app"
     SMTP_HOST: Optional[str] = None
     SMTP_PORT: int = 587
     SMTP_USERNAME: Optional[str] = None
