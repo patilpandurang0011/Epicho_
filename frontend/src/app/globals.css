@@ -4,29 +4,31 @@
 
 :root {
   color-scheme: light;
-  --bg: #F5F7FA;
+  --bg: #FAF8F4;
   --navbar: #FFFFFF;
   --surface: #FFFFFF;
-  --card: #E9EEF4;
+  --card: #F1EDE6;
   --elevated: #FFFFFF;
-  --text: #101827;
-  --body: #425166;
-  --secondary-text: #425166;
-  --muted: #657386;
-  --primary: #E85D0F;
-  --primary-hover: #C94A08;
-  --orange-glow: #E85D0F;
-  --secondary: #0087A8;
-  --highlight: #0087A8;
-  --border: #D8E0E9;
-  --success: #07865A;
-  --error: #D92D42;
-  --warning: #A96600;
+  --text: #201C18;
+  --body: #756D63;
+  --secondary-text: #756D63;
+  --muted: #93897E;
+  --primary: #A94720;
+  --primary-hover: #C65A25;
+  --soft-orange: #D98250;
+  --deep-orange: #873B1C;
+  --orange-glow: rgba(169, 71, 32, 0.22);
+  --secondary: #A8874F;
+  --highlight: #A8874F;
+  --border: #E4DED4;
+  --success: #21845B;
+  --error: #C43D35;
+  --warning: #A66A13;
 
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
-  --color-secondary: var(--secondary);
-  --color-accent: var(--secondary);
+  --color-secondary: var(--highlight);
+  --color-accent: var(--highlight);
   --color-terracotta: var(--primary);
   --color-background: var(--bg);
   --color-navbar: var(--navbar);
@@ -48,24 +50,26 @@
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #080B10;
-  --navbar: #0D1118;
-  --surface: #10151D;
-  --card: #171F2B;
-  --elevated: #202B39;
-  --text: #F4F7FB;
-  --body: #B6C2D0;
-  --secondary-text: #B6C2D0;
-  --muted: #9AA8B8;
-  --primary: #FF6B1A;
-  --primary-hover: #FF8A3D;
-  --orange-glow: #FF6B1A;
-  --secondary: #42D9FF;
-  --highlight: #42D9FF;
-  --border: #263342;
-  --success: #36D399;
-  --error: #FF5C69;
-  --warning: #FFC15A;
+  --bg: #0B0B0D;
+  --navbar: #101013;
+  --surface: #151518;
+  --card: #202024;
+  --elevated: #28282E;
+  --text: #F5F0E8;
+  --body: #B7AEA2;
+  --secondary-text: #B7AEA2;
+  --muted: #8D857C;
+  --primary: #C65A25;
+  --primary-hover: #E0783D;
+  --soft-orange: #F0A16D;
+  --deep-orange: #A94720;
+  --orange-glow: rgba(198, 90, 37, 0.28);
+  --secondary: #C6A76B;
+  --highlight: #C6A76B;
+  --border: #343136;
+  --success: #55B98A;
+  --error: #F07870;
+  --warning: #E8B45A;
 }
 
 body {
@@ -132,6 +136,50 @@ body {
 .dark .text-\[\#9A3412\],
 .dark .text-\[\#173D2D\] {
   color: var(--primary) !important;
+}
+
+/* Luxury 3D & Depth Utilities */
+.luxury-card-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+@media (hover: hover) {
+  .luxury-card-3d:hover {
+    transform: translateY(-4px) perspective(900px) rotateX(1deg);
+    box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--highlight);
+  }
+}
+
+.luxury-btn-3d {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.luxury-btn-3d:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -6px var(--orange-glow);
+}
+
+.luxury-btn-3d:active {
+  transform: translateY(1px);
+}
+
+.luxury-glass {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.luxury-float {
+  animation: floatSlow 6s ease-in-out infinite;
 }
 
 h1, h2, h3, h4, .font-display {
