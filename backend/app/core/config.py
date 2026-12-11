@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     # Media Storage
     STORAGE_TYPE: str = "local"
     STORAGE_PATH: str = "./uploads"
-    CDN_BASE_URL: str = "http://localhost:8000/uploads"
+    CDN_BASE_URL: str = "https://epicho.onrender.com/uploads"
     CORS_ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,https://epicho-a9nj.vercel.app"
 
     model_config = SettingsConfigDict(
