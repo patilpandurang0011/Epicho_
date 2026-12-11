@@ -8,7 +8,7 @@ from app.core.database import SessionLocal
 from app.core.security import get_password_hash
 from app.models.recipe import Recipe
 from app.models.reels import Reel
-from app.models.social import Blog, Post
+from app.models.social import Post
 from app.models.user import AuthUser, UserAccount, UserRole
 
 DEMO_PASSWORD = "Password123!"
@@ -116,18 +116,6 @@ def seed() -> None:
                 )
             )
             print("Seeded sample reel.")
-
-        if db.query(Blog).count() == 0:
-            db.add(
-                Blog(
-                    author_id=created_users["critic"].user_id,
-                    title="Why Slow-Simmered Broths Define Regional Comfort Food",
-                    slug="slow-simmered-broths-regional-comfort-food",
-                    content="Across every culinary tradition, patience in extraction builds depth, aroma, and balance.",
-                    is_published=True,
-                )
-            )
-            print("Seeded sample blog.")
 
         db.commit()
         print("Demo seed complete.")
