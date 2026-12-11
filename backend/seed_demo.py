@@ -21,6 +21,7 @@ DEMO_USERS = [
     ("nutritionist@epicho.dev", "demo_nutritionist", "Dr. Ananya Rao", "nutritionist"),
     ("critic@epicho.dev", "demo_critic", "Rohan Verma", "critic"),
     ("brand@epicho.dev", "demo_brand", "Artisan Spice Co.", "food_brand"),
+    ("admin@epicho.dev", "demo_admin", "EpiCho Super Admin", "super_admin"),
 ]
 
 
