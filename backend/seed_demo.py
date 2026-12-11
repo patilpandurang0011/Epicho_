@@ -40,7 +40,6 @@ def seed() -> None:
                     full_name=full_name,
                     is_verified=True,
                     status="active",
-                    primary_role=role,
                 )
                 db.add(user)
                 db.flush()
