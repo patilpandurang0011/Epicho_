@@ -69,6 +69,12 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.CORS_ALLOWED_ORIGINS.split(",") if origin.strip()]
 
     @model_validator(mode="after")
+    def auto_select_ai_provider(self) -> "Settings":
+        if self.GEMINI_API_KEY and "AI_PROVIDER" not in self.model_fields_set:
+            self.AI_PROVIDER = "gemini"
+        return self
+
+    @model_validator(mode="after")
     def normalize_database_url(self) -> "Settings":
         if self.DATABASE_URL.startswith("postgres://"):
             self.DATABASE_URL = self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
