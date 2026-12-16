@@ -118,20 +118,46 @@ async def upload_media_file(
     os.makedirs(target_dir, exist_ok=True)
 
     filename = f"{uuid.uuid4()}{ext}"
-    dest_path = os.path.join(target_dir, filename)
+    object_key = f"{subdir}/{filename}"
 
+    chunks: list[bytes] = []
     total = 0
+    while chunk := await file.read(1024 * 256):
+        total += len(chunk)
+        if total > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Uploaded file exceeds 50 MB limit.")
+        chunks.append(chunk)
+    payload = b"".join(chunks)
+
+    if settings.STORAGE_TYPE.lower() == "s3" and settings.S3_BUCKET:
+        import boto3
+
+        s3 = boto3.client(
+            "s3",
+            endpoint_url=settings.S3_ENDPOINT_URL,
+            aws_access_key_id=settings.S3_ACCESS_KEY_ID,
+            aws_secret_access_key=settings.S3_SECRET_ACCESS_KEY,
+            region_name=settings.S3_REGION,
+        )
+        s3.put_object(
+            Bucket=settings.S3_BUCKET,
+            Key=object_key,
+            Body=payload,
+            ContentType=file.content_type or "application/octet-stream",
+        )
+        base_url = (settings.S3_PUBLIC_BASE_URL or settings.CDN_BASE_URL).rstrip("/")
+        return {
+            "media_url": f"{base_url}/{object_key}",
+            "media_type": media_type,
+            "size_bytes": total,
+        }
+
+    dest_path = os.path.join(target_dir, filename)
     with open(dest_path, "wb") as out:
-        while chunk := await file.read(1024 * 256):
-            total += len(chunk)
-            if total > MAX_UPLOAD_BYTES:
-                out.close()
-                os.remove(dest_path)
-                raise HTTPException(status_code=413, detail="Uploaded file exceeds 50 MB limit.")
-            out.write(chunk)
+        out.write(payload)
 
     return {
-        "media_url": f"{settings.CDN_BASE_URL}/{subdir}/{filename}",
+        "media_url": f"{settings.CDN_BASE_URL.rstrip('/')}/{object_key}",
         "media_type": media_type,
         "size_bytes": total,
     }

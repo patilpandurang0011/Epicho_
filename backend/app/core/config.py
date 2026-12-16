@@ -51,6 +51,12 @@ class Settings(BaseSettings):
     STORAGE_TYPE: str = "local"
     STORAGE_PATH: str = "./uploads"
     CDN_BASE_URL: str = "https://epicho.onrender.com/uploads"
+    S3_ENDPOINT_URL: Optional[str] = None
+    S3_BUCKET: Optional[str] = None
+    S3_ACCESS_KEY_ID: Optional[str] = None
+    S3_SECRET_ACCESS_KEY: Optional[str] = None
+    S3_REGION: str = "auto"
+    S3_PUBLIC_BASE_URL: Optional[str] = None
     CORS_ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,https://epicho-a9nj.vercel.app"
 
     model_config = SettingsConfigDict(
