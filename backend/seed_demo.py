@@ -51,7 +51,7 @@ def seed() -> None:
                 db.add(user)
                 db.flush()
                 db.add(AuthUser(id=user.user_id, encrypted_password=password_hash))
-                db.add(UserRole(user_id=user.user_id, role=role))
+                db.add(UserRole(user_id=user.user_id, role_id=role_obj.role_id))
                 print(f"Created user: {email} ({role})")
             else:
                 auth_user = db.query(AuthUser).filter(AuthUser.id == user.user_id).first()
