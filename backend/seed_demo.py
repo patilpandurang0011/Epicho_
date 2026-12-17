@@ -82,26 +82,48 @@ def seed() -> None:
             ])
             print("Seeded sample recipes.")
 
-        if db.query(Post).count() == 0:
-            db.add_all([
-                Post(
-                    author_id=creator.user_id,
-                    dish_name="Creamy White Sauce Pasta",
-                    caption="Smooth, rich garlic-herb sauce finished with aged parmesan.",
-                    technique="Emulsified Pan Sauce",
-                    media_url="https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=900",
-                    media_type="image",
-                ),
-                Post(
-                    author_id=chef.user_id,
-                    dish_name="Charred Tandoori Paneer",
-                    caption="Smoky yogurt-marinated paneer seared over high heat.",
-                    technique="High-Heat Char",
-                    media_url="https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=900",
-                    media_type="image",
-                ),
-            ])
-            print("Seeded sample posts.")
+        sample_posts = [
+            {
+                "author_id": creator.user_id,
+                "dish_name": "Creamy White Sauce Pasta",
+                "caption": "Smooth, rich garlic-herb sauce finished with aged parmesan.",
+                "technique": "Emulsified Pan Sauce",
+                "media_url": "https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=900",
+            },
+            {
+                "author_id": chef.user_id,
+                "dish_name": "Charred Tandoori Paneer",
+                "caption": "Smoky yogurt-marinated paneer seared over high heat.",
+                "technique": "High-Heat Char",
+                "media_url": "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=900",
+            },
+            {
+                "author_id": created_users["foodie"].user_id,
+                "dish_name": "Crispy Masala Dosa",
+                "caption": "Golden fermented crepe with spiced potato filling and coconut chutney.",
+                "technique": "Cast-Iron Tawa",
+                "media_url": "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=900",
+            },
+            {
+                "author_id": created_users["nutritionist"].user_id,
+                "dish_name": "Mediterranean Quinoa Bowl",
+                "caption": "Roasted chickpeas, avocado, tahini drizzle, and charred lemon.",
+                "technique": "Sheet-Pan Roast",
+                "media_url": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900",
+            },
+            {
+                "author_id": created_users["restaurant"].user_id,
+                "dish_name": "Saffron Hyderabadi Biryani",
+                "caption": "Slow-cooked dum biryani layered with caramelized onions and mint.",
+                "technique": "Dum Pukht",
+                "media_url": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=900",
+            },
+        ]
+        for item in sample_posts:
+            exists = db.query(Post).filter(Post.dish_name == item["dish_name"]).first()
+            if not exists:
+                db.add(Post(**item, media_type="image"))
+        print("Ensured sample posts.")
 
         if db.query(Reel).count() == 0:
             db.add(
