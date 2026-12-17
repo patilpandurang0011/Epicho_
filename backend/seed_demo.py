@@ -43,9 +43,15 @@ def seed() -> None:
                 )
                 db.add(user)
                 db.flush()
-                db.add(AuthUser(id=user.user_id, password_hash=password_hash))
+                db.add(AuthUser(id=user.user_id, encrypted_password=password_hash))
                 db.add(UserRole(user_id=user.user_id, role=role))
                 print(f"Created user: {email} ({role})")
+            else:
+                auth_user = db.query(AuthUser).filter(AuthUser.id == user.user_id).first()
+                if not auth_user:
+                    db.add(AuthUser(id=user.user_id, encrypted_password=password_hash))
+                elif not auth_user.encrypted_password:
+                    auth_user.encrypted_password = password_hash
             created_users[role] = user
 
         db.commit()
