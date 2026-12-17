@@ -253,6 +253,42 @@ export default function LoginPage() {
           </form>
         )}
 
+        <div className="pt-2 border-t border-stone-200 space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500 text-center">
+            Quick Demo Login by User Category
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            {[
+              { label: "Foodie", email: "foodie@epicho.dev" },
+              { label: "Creator", email: "creator@epicho.dev" },
+              { label: "Chef", email: "chef@epicho.dev" },
+              { label: "Restaurant", email: "restaurant@epicho.dev" },
+              { label: "Nutritionist", email: "nutritionist@epicho.dev" },
+              { label: "Critic", email: "critic@epicho.dev" },
+              { label: "Food Brand", email: "brand@epicho.dev" },
+            ].map((item) => (
+              <button
+                key={item.email}
+                type="button"
+                onClick={() => {
+                  setEmail(item.email);
+                  setPassword("Password123!");
+                  setError(null);
+                }}
+                className="px-2 py-1.5 rounded-lg border border-stone-200 text-[11px] font-semibold hover:border-[#9A3412] hover:text-[#9A3412] transition-colors"
+              >
+                {item.label}
+              </button>
+            ))}
+            <a
+              href="/admin/login"
+              className="px-2 py-1.5 rounded-lg border border-stone-200 text-[11px] font-semibold text-center hover:border-[#9A3412] hover:text-[#9A3412] transition-colors"
+            >
+              Admin
+            </a>
+          </div>
+        </div>
+
         <p className="text-center text-xs text-stone-500">
           Don&apos;t have an account yet?{" "}
           <a href="/register" className="font-bold text-[#9A3412] hover:underline">
