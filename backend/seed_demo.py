@@ -9,7 +9,7 @@ from app.core.security import get_password_hash
 from app.models.recipe import Recipe
 from app.models.reels import Reel
 from app.models.social import Post
-from app.models.user import AuthUser, UserAccount, UserRole
+from app.models.user import AuthUser, Role, UserAccount, UserRole
 
 DEMO_PASSWORD = "Password123!"
 
@@ -32,12 +32,19 @@ def seed() -> None:
         created_users: dict[str, UserAccount] = {}
 
         for email, username, full_name, role in DEMO_USERS:
+            role_obj = db.query(Role).filter(Role.role_name == role).first()
+            if not role_obj:
+                role_obj = Role(role_name=role)
+                db.add(role_obj)
+                db.flush()
+
             user = db.query(UserAccount).filter(UserAccount.email == email).first()
             if not user:
                 user = UserAccount(
                     email=email,
                     username=username,
                     full_name=full_name,
+                    role_id=role_obj.role_id,
                     is_verified=True,
                     status="active",
                 )
