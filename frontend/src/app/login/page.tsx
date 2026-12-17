@@ -113,8 +113,47 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#F2E6E2] shadow-xl space-y-6">
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Creative Showcase Panel */}
+        <div className="hidden lg:flex lg:col-span-5 flex-col justify-between p-8 rounded-3xl border border-[var(--border)] bg-[var(--card)] relative overflow-hidden min-h-[540px]">
+          <div
+            className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full blur-3xl opacity-30"
+            style={{ background: "radial-gradient(circle, var(--primary), transparent 70%)" }}
+          />
+          <div className="space-y-4 relative z-10">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--primary)] flex items-center justify-center text-white shadow-lg luxury-float">
+              <Flame className="w-6 h-6" />
+            </div>
+            <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--highlight)]">
+              EpiCho Culinary Network
+            </p>
+            <h1 className="text-3xl font-bold tracking-tight leading-tight">
+              Where Culinary Craft Meets Intelligence.
+            </h1>
+            <p className="text-sm text-[var(--secondary-text)] leading-relaxed">
+              Sign in to share dishes, generate AI recipes, plan weekly meals, and connect with verified chefs and nutritionists.
+            </p>
+          </div>
+
+          <div className="space-y-3 pt-8 border-t border-[var(--border)] relative z-10 text-xs">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--primary)]" />
+              <span>AI Kitchen Studio &amp; Heritage Recipe Vault</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--highlight)]" />
+              <span>9:16 Cooking Reels &amp; Community Feed</span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="w-2 h-2 rounded-full bg-[var(--success)]" />
+              <span>Dedicated Creator, Chef &amp; Restaurant Portals</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Login Card */}
+        <div className="lg:col-span-7 max-w-md w-full mx-auto bg-white rounded-3xl p-8 border border-[#F2E6E2] shadow-xl space-y-6 luxury-card-3d">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#9A3412] to-[#C2410C] flex items-center justify-center text-white mx-auto shadow-md">
             <Flame className="w-7 h-7" />
@@ -295,6 +334,7 @@ export default function LoginPage() {
             Register free
           </a>
         </p>
+        </div>
       </div>
     </div>
   );
